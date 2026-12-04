@@ -159,9 +159,9 @@ export default function DashboardLayout({ children, user, tenantId }: DashboardL
                 </Link>
                 <Link
                   href="/cases"
-                  aria-current={pathname.startsWith('/case') ? 'page' : undefined}
+                  aria-current={pathname.startsWith('/case') || pathname.startsWith('/step') ? 'page' : undefined}
                   className={`px-3 py-2 rounded-md text-sm font-medium ${
-                    pathname.startsWith('/cases') || pathname.startsWith('/case')
+                    pathname.startsWith('/case') || pathname.startsWith('/step')
                       ? 'bg-white text-primary-dark'
                       : 'text-white hover:bg-primary'
                   }`}

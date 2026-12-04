@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import StatusChip from '@/components/ui/StatusChip';
+import { stepLabel, formatCaseDate } from '@/lib/workflow/stepNames';
 import { redirect } from 'next/navigation';
 import type { Project, ProcessInstanceWorkflowMeta, ProjectWorkflowMeta } from '@/lib/types/database';
 import { requireTenantContext } from '@/lib/tenant/server';
@@ -71,21 +72,21 @@ export default async function CasesPage() {
       ) : (
         <div className="bg-white rounded-lg border border-base-lighter overflow-hidden">
           <table className="min-w-full divide-y divide-base-lighter">
-            <thead className="bg-gray-2">
+            <thead className="bg-base-lightest">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-base-dark uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                   Project
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-base-dark uppercase tracking-wider">
-                  Stage
+                <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
+                  Current step
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-base-dark uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                   Status
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-base-dark uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                   Started
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-base-dark uppercase tracking-wider">
+                <th className="px-6 py-3 text-right text-xs font-bold text-ink uppercase tracking-wider">
                   Actions
                 </th>
               </tr>
@@ -107,16 +108,13 @@ export default async function CasesPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-ink">{c.stage || 'Getting started'}</div>
-                      <div className="text-sm text-base-dark">Step {meta?.current_step || 1} of 5</div>
+                      <div className="text-sm text-ink">{stepLabel(meta?.current_step || 1)}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <StatusChip status={c.status || 'draft'} />
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-base-dark">
-                      {c.start_date
-                        ? new Date(c.start_date).toLocaleDateString()
-                        : new Date(c.created_at).toLocaleDateString()}
+                      {formatCaseDate(c.start_date || c.created_at)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <Link href={`/case/${c.id}`} className="text-primary hover:text-primary-dark">

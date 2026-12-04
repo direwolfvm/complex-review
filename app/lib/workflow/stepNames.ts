@@ -45,3 +45,19 @@ export function handoffText(currentStep: number, status?: string | null): { hold
   };
   return { holder, next: next[currentStep] ?? '' };
 }
+
+/** "Step 3 of 5: Applicant document", or "Complete" once the case is past approval. */
+export function stepLabel(step: number): string {
+  if (step > 5) return 'Complete';
+  return `Step ${step} of 5: ${stepName(step)}`;
+}
+
+/**
+ * Format a case date. Date-only values (YYYY-MM-DD, e.g. start_date) are
+ * read as local dates so they don't shift a day west of UTC.
+ */
+export function formatCaseDate(value: string | null | undefined): string {
+  if (!value) return '-';
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  return new Date(dateOnly ? `${value}T00:00:00` : value).toLocaleDateString();
+}

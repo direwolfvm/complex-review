@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import StatusChip from '@/components/ui/StatusChip';
-import { stepName, handoffText } from '@/lib/workflow/stepNames';
+import { stepName, stepLabel, handoffText, formatCaseDate } from '@/lib/workflow/stepNames';
 import CaseSideNav from '@/components/workflow/CaseSideNav';
 import type { ProcessInstanceWorkflowMeta, CaseEventWorkflowMeta, DocumentWorkflowMeta } from '@/lib/types/database';
 import { requireTenantContext } from '@/lib/tenant/server';
@@ -88,7 +88,7 @@ export default async function CaseDetailPage({
             <h1 className="text-2xl font-bold text-ink">
               {project?.title || 'Untitled Project'}
             </h1>
-            <p className="text-base-dark mt-1">{processInstance.stage}</p>
+            <p className="text-base-dark mt-1">{stepLabel(currentStep)}</p>
           </div>
           <StatusChip status={processInstance.status || 'draft'} />
         </div>
@@ -184,14 +184,12 @@ export default async function CaseDetailPage({
                 <div>
                   <dt className="text-sm font-medium text-base-dark">Start Date</dt>
                   <dd className="mt-1 text-sm text-ink">
-                    {processInstance.start_date
-                      ? new Date(processInstance.start_date).toLocaleDateString()
-                      : '-'}
+                    {formatCaseDate(processInstance.start_date)}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-sm font-medium text-base-dark">Current Step</dt>
-                  <dd className="mt-1 text-sm text-ink">Step {currentStep} of 5</dd>
+                  <dd className="mt-1 text-sm text-ink">{stepLabel(currentStep)}</dd>
                 </div>
               </dl>
             </div>
@@ -219,7 +217,7 @@ export default async function CaseDetailPage({
                         </div>
                         <p className="text-sm text-base-dark mt-1">{task.description}</p>
                         <p className="text-xs text-base mt-1">
-                          Step {taskMeta?.step_number || '-'} •{' '}
+                          {taskMeta?.step_number ? stepLabel(taskMeta.step_number) : '-'} •{' '}
                           {new Date(task.created_at).toLocaleString()}
                         </p>
                       </div>

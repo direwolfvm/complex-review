@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import StatusChip from '@/components/ui/StatusChip';
-import { stepName, handoffText } from '@/lib/workflow/stepNames';
+import { stepName, handoffText, formatCaseDate } from '@/lib/workflow/stepNames';
 import { getRoleName } from '@/lib/workflow/engine';
 import { requireTenantContext } from '@/lib/tenant/server';
 import type { ProcessInstance, Project, CaseEventWorkflowMeta, ProcessInstanceWorkflowMeta, ProjectWorkflowMeta } from '@/lib/types/database';
@@ -159,7 +159,7 @@ export default async function DashboardPage() {
                         <div className="text-sm text-ink">{project?.title || 'Untitled Project'}</div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-ink">{meta?.step_number ? stepName(meta.step_number) : '-'}</div>
+                        <div className="text-sm text-ink">{meta?.step_number ? `${meta.step_number}. ${stepName(meta.step_number)}` : '-'}</div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <StatusChip status={task.status || 'pending'} />
@@ -230,13 +230,13 @@ export default async function DashboardPage() {
                           {project?.title || 'Untitled project'}
                         </Link>
                       </td>
-                      <td className="px-6 py-4 text-sm text-ink">{step > 5 ? 'Complete' : stepName(step)}</td>
+                      <td className="px-6 py-4 text-sm text-ink">{step > 5 ? 'Complete' : `${step}. ${stepName(step)}`}</td>
                       <td className="px-6 py-4 text-sm text-ink">{handoffText(step, c.status).holder}</td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <StatusChip status={c.status || 'draft'} />
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-base-dark">
-                        {new Date(c.created_at).toLocaleDateString()}
+                        {formatCaseDate(c.start_date || c.created_at)}
                       </td>
                     </tr>
                   );

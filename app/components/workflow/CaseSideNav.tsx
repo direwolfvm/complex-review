@@ -29,7 +29,7 @@ function Marker({ state, num }: { state: 'done' | 'current' | 'upcoming'; num: n
         state === 'current' ? 'bg-primary text-white' : 'border border-base-dark text-base-dark'
       }`}
     >
-      {num - 1}
+      {num}
     </span>
   );
 }
