@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import type { CaseEvent } from '@/lib/types/database';
+import LogoTile from '@/components/layout/LogoTile';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -58,6 +59,15 @@ export default function DashboardLayout({ children, user, tenantId }: DashboardL
     loadNotifications();
   }, [loadNotifications]);
 
+  useEffect(() => {
+    if (!showNotifications) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowNotifications(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [showNotifications]);
+
   const handleSignOut = async () => {
     try {
       if (supabase?.auth?.signOut) {
@@ -102,58 +112,58 @@ export default function DashboardLayout({ children, user, tenantId }: DashboardL
   const unreadCount = notifications.length;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-2">
+      <a href="#main-content" className="skip-link">Skip to main content</a>
       {/* Cache Error Banner */}
       {clientError && (
-        <div className="bg-yellow-50 border-b border-yellow-200 px-4 py-3">
+        <div className="bg-warning-lighter border-b border-yellow-20v px-4 py-3">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <div className="flex items-center">
-              <svg className="w-5 h-5 text-yellow-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 text-ink mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
-              <span className="text-sm text-yellow-800">
+              <span className="text-sm text-ink">
                 There may be a connection issue. If you experience problems, please clear your browser cache.
               </span>
             </div>
             <button
               onClick={handleClearCache}
-              className="ml-4 px-3 py-1 text-xs font-medium text-yellow-800 bg-yellow-100 rounded-sm hover:bg-yellow-200"
+              className="ml-4 px-3 py-1 text-xs font-medium text-ink bg-warning-lighter rounded-sm hover:bg-warning"
             >
-              Clear Cache & Reload
+              Clear cache and reload
             </button>
           </div>
         </div>
       )}
 
       {/* Header */}
-      <header className="bg-white shadow-xs border-b border-gray-200">
+      <header className="bg-primary-dark text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-8">
-              <Link href="/dashboard" className="flex items-center space-x-2 text-xl font-bold text-gray-900">
-                <svg className="w-6 h-6" viewBox="0 0 32 32" fill="none">
-                  <rect x="14" y="22" width="4" height="8" rx="1" fill="#854d0e"/>
-                  <polygon points="16,2 24,12 20,12 26,20 6,20 12,12 8,12" fill="#22c55e"/>
-                </svg>
+              <Link href="/dashboard" className="flex items-center space-x-3 text-xl font-bold text-white">
+                <LogoTile />
                 <span>Review Works</span>
               </Link>
-              <nav className="hidden md:flex space-x-4">
+              <nav aria-label="Main" className="hidden md:flex space-x-4">
                 <Link
                   href="/dashboard"
+                  aria-current={pathname === '/dashboard' ? 'page' : undefined}
                   className={`px-3 py-2 rounded-md text-sm font-medium ${
                     pathname === '/dashboard'
-                      ? 'bg-green-100 text-green-900'
-                      : 'text-gray-600 hover:text-green-900 hover:bg-green-50'
+                      ? 'bg-white text-primary-dark'
+                      : 'text-white hover:bg-primary'
                   }`}
                 >
                   Dashboard
                 </Link>
                 <Link
                   href="/cases"
+                  aria-current={pathname.startsWith('/case') || pathname.startsWith('/step') ? 'page' : undefined}
                   className={`px-3 py-2 rounded-md text-sm font-medium ${
-                    pathname.startsWith('/cases') || pathname.startsWith('/case')
-                      ? 'bg-green-100 text-green-900'
-                      : 'text-gray-600 hover:text-green-900 hover:bg-green-50'
+                    pathname.startsWith('/case') || pathname.startsWith('/step')
+                      ? 'bg-white text-primary-dark'
+                      : 'text-white hover:bg-primary'
                   }`}
                 >
                   Cases
@@ -165,10 +175,15 @@ export default function DashboardLayout({ children, user, tenantId }: DashboardL
               {/* Notifications */}
               <div className="relative">
                 <button
+                  type="button"
                   onClick={() => setShowNotifications(!showNotifications)}
-                  className="relative p-2 text-gray-600 hover:text-gray-900"
+                  aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+                  aria-expanded={showNotifications}
+                  aria-controls="notifications-panel"
+                  className="relative p-2 text-white hover:text-primary-light"
                 >
                   <svg
+                    aria-hidden="true"
                     className="w-6 h-6"
                     fill="none"
                     stroke="currentColor"
@@ -182,43 +197,43 @@ export default function DashboardLayout({ children, user, tenantId }: DashboardL
                     />
                   </svg>
                   {unreadCount > 0 && (
-                    <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white transform translate-x-1/2 -translate-y-1/2 bg-red-500 rounded-full">
+                    <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white transform translate-x-1/2 -translate-y-1/2 bg-error-dark rounded-full">
                       {unreadCount}
                     </span>
                   )}
                 </button>
 
                 {showNotifications && (
-                  <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-                    <div className="p-4 border-b border-gray-200">
-                      <h3 className="text-sm font-semibold text-gray-900">Notifications</h3>
+                  <div id="notifications-panel" className="absolute right-0 mt-2 w-80 bg-white text-ink rounded-lg shadow-raised border border-base-lighter z-50">
+                    <div className="p-4 border-b border-base-lighter">
+                      <h2 className="text-sm font-bold text-ink">Notifications</h2>
                     </div>
                     <div className="max-h-96 overflow-y-auto">
                       {notifications.length === 0 ? (
-                        <div className="p-4 text-sm text-gray-500 text-center">
+                        <div className="p-4 text-sm text-base-dark text-center">
                           No new notifications
                         </div>
                       ) : (
                         notifications.map((notification) => (
                           <div
                             key={notification.id}
-                            className="p-4 border-b border-gray-100 hover:bg-gray-50"
+                            className="p-4 border-b border-base-lighter hover:bg-base-lightest"
                           >
                             <div className="flex justify-between items-start">
                               <div className="flex-1">
-                                <p className="text-sm font-medium text-gray-900">
+                                <p className="text-sm font-medium text-ink">
                                   {notification.name}
                                 </p>
-                                <p className="text-sm text-gray-500 mt-1">
+                                <p className="text-sm text-base-dark mt-1">
                                   {notification.description}
                                 </p>
-                                <p className="text-xs text-gray-400 mt-1">
+                                <p className="text-xs text-base mt-1">
                                   {new Date(notification.created_at).toLocaleString()}
                                 </p>
                               </div>
                               <button
                                 onClick={() => markAsRead(notification.id)}
-                                className="ml-2 text-xs text-green-600 hover:text-green-800"
+                                className="ml-2 text-xs text-primary hover:text-primary-dark"
                               >
                                 Mark read
                               </button>
@@ -233,10 +248,11 @@ export default function DashboardLayout({ children, user, tenantId }: DashboardL
 
               {/* User menu */}
               <div className="flex items-center space-x-3">
-                <span className="text-sm text-gray-600">{user.email}</span>
+                <span className="text-sm text-white">{user.email}</span>
                 <button
+                  type="button"
                   onClick={handleSignOut}
-                  className="text-sm text-gray-600 hover:text-gray-900"
+                  className="text-sm text-white underline hover:text-primary-light"
                 >
                   Sign out
                 </button>
@@ -247,7 +263,7 @@ export default function DashboardLayout({ children, user, tenantId }: DashboardL
       </header>
 
       {/* Main content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main id="main-content" tabIndex={-1} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {children}
       </main>
     </div>

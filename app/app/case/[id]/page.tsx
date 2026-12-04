@@ -1,62 +1,11 @@
 import { createClient } from '@/lib/supabase/server';
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
+import StatusChip from '@/components/ui/StatusChip';
+import { stepName, stepLabel, handoffText, formatCaseDate } from '@/lib/workflow/stepNames';
+import CaseSideNav from '@/components/workflow/CaseSideNav';
 import type { ProcessInstanceWorkflowMeta, CaseEventWorkflowMeta, DocumentWorkflowMeta } from '@/lib/types/database';
 import { requireTenantContext } from '@/lib/tenant/server';
-
-function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = {
-    pending: 'bg-yellow-100 text-yellow-800',
-    'in progress': 'bg-green-100 text-green-800',
-    completed: 'bg-green-100 text-green-800',
-    underway: 'bg-green-100 text-green-800',
-    approved: 'bg-green-100 text-green-800',
-    draft: 'bg-gray-100 text-gray-800',
-  };
-
-  return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${colors[status] || 'bg-gray-100 text-gray-800'}`}>
-      {status}
-    </span>
-  );
-}
-
-function StepIndicator({ currentStep }: { currentStep: number }) {
-  const steps = [
-    { num: 1, name: 'Auth' },
-    { num: 2, name: 'Project Info' },
-    { num: 3, name: 'Draft Doc' },
-    { num: 4, name: 'Analysis' },
-    { num: 5, name: 'Approval' },
-  ];
-
-  return (
-    <div className="flex items-center space-x-2">
-      {steps.map((step, index) => (
-        <div key={step.num} className="flex items-center">
-          <div
-            className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-              step.num < currentStep
-                ? 'bg-green-100 text-green-800'
-                : step.num === currentStep
-                ? 'bg-green-600 text-white'
-                : 'bg-gray-100 text-gray-400'
-            }`}
-          >
-            {step.num < currentStep ? '✓' : step.num}
-          </div>
-          {index < steps.length - 1 && (
-            <div
-              className={`w-8 h-1 ${
-                step.num < currentStep ? 'bg-green-200' : 'bg-gray-200'
-              }`}
-            />
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export default async function CaseDetailPage({
   params,
@@ -118,22 +67,51 @@ export default async function CaseDetailPage({
     { id: 'documents', name: 'Documents' },
   ];
 
+  const handoff = handoffText(currentStep, processInstance.status);
+
   return (
-    <div className="space-y-6">
+    <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
+      <aside>
+        <CaseSideNav
+          processId={id}
+          caseTitle={project?.title || 'Untitled project'}
+          currentStep={currentStep}
+          active="overview"
+          completed={processInstance.status === 'completed'}
+        />
+      </aside>
+    <div className="space-y-6 min-w-0">
       {/* Header */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
+      <div className="bg-white rounded-lg border border-base-lighter p-6">
         <div className="flex justify-between items-start">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">
+            <h1 className="text-2xl font-bold text-ink">
               {project?.title || 'Untitled Project'}
             </h1>
-            <p className="text-gray-600 mt-1">{processInstance.stage}</p>
+            <p className="text-base-dark mt-1">{stepLabel(currentStep)}</p>
           </div>
-          <StatusBadge status={processInstance.status || 'draft'} />
+          <StatusChip status={processInstance.status || 'draft'} />
         </div>
 
-        <div className="mt-6">
-          <StepIndicator currentStep={currentStep} />
+        {/* Hand-off status: who has the case and what happens next */}
+        <div className="mt-6 grid gap-4 border-l-8 border-info bg-info-lighter p-4 sm:grid-cols-[auto_1fr]" role="status">
+          <svg className="h-6 w-6 text-ink" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z" />
+          </svg>
+          <dl className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <dt className="text-sm font-bold text-ink">With</dt>
+              <dd className="text-ink">{handoff.holder}</dd>
+            </div>
+            <div>
+              <dt className="text-sm font-bold text-ink">Current step</dt>
+              <dd className="text-ink">{currentStep > 5 ? 'Complete' : stepName(currentStep)}</dd>
+            </div>
+            <div>
+              <dt className="text-sm font-bold text-ink">What happens next</dt>
+              <dd className="text-ink">{handoff.next}</dd>
+            </div>
+          </dl>
         </div>
 
         {/* Quick action */}
@@ -141,9 +119,9 @@ export default async function CaseDetailPage({
           <div className="mt-6">
             <Link
               href={`/step/${currentStep}/${id}`}
-              className="inline-flex items-center px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700"
+              className="inline-flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-primary-dark"
             >
-              Continue to Step {currentStep}
+              Continue to {stepName(currentStep)}
               <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
@@ -153,16 +131,17 @@ export default async function CaseDetailPage({
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-gray-200">
-        <nav className="-mb-px flex space-x-8">
+      <div className="border-b border-base-lighter">
+        <nav aria-label="Case sections" className="-mb-px flex space-x-8">
           {tabs.map((t) => (
             <Link
               key={t.id}
               href={`/case/${id}?tab=${t.id}`}
+              aria-current={tab === t.id ? 'page' : undefined}
               className={`py-4 px-1 border-b-2 font-medium text-sm ${
                 tab === t.id
-                  ? 'border-green-500 text-green-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'border-primary text-primary font-bold'
+                  : 'border-transparent text-base-dark hover:text-ink hover:border-base-light'
               }`}
             >
               {t.name}
@@ -172,47 +151,45 @@ export default async function CaseDetailPage({
       </div>
 
       {/* Tab content */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
+      <div className="bg-white rounded-lg border border-base-lighter p-6">
         {tab === 'overview' && (
           <div className="space-y-6">
             <div>
-              <h3 className="text-lg font-medium text-gray-900 mb-4">Project Information</h3>
+              <h3 className="text-lg font-medium text-ink mb-4">Project information</h3>
               <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <dt className="text-sm font-medium text-gray-500">Title</dt>
-                  <dd className="mt-1 text-sm text-gray-900">{project?.title || '-'}</dd>
+                  <dt className="text-sm font-medium text-base-dark">Title</dt>
+                  <dd className="mt-1 text-sm text-ink">{project?.title || '-'}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-gray-500">Status</dt>
-                  <dd className="mt-1 text-sm text-gray-900">{project?.current_status || '-'}</dd>
+                  <dt className="text-sm font-medium text-base-dark">Status</dt>
+                  <dd className="mt-1 text-sm text-ink">{project?.current_status || '-'}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-gray-500">Description</dt>
-                  <dd className="mt-1 text-sm text-gray-900">{project?.description || '-'}</dd>
+                  <dt className="text-sm font-medium text-base-dark">Description</dt>
+                  <dd className="mt-1 text-sm text-ink">{project?.description || '-'}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-gray-500">Lead Agency</dt>
-                  <dd className="mt-1 text-sm text-gray-900">{project?.lead_agency || '-'}</dd>
+                  <dt className="text-sm font-medium text-base-dark">Lead Agency</dt>
+                  <dd className="mt-1 text-sm text-ink">{project?.lead_agency || '-'}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-gray-500">Sector</dt>
-                  <dd className="mt-1 text-sm text-gray-900">{project?.sector || '-'}</dd>
+                  <dt className="text-sm font-medium text-base-dark">Sector</dt>
+                  <dd className="mt-1 text-sm text-ink">{project?.sector || '-'}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-gray-500">Location</dt>
-                  <dd className="mt-1 text-sm text-gray-900">{project?.location_text || '-'}</dd>
+                  <dt className="text-sm font-medium text-base-dark">Location</dt>
+                  <dd className="mt-1 text-sm text-ink">{project?.location_text || '-'}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-gray-500">Start Date</dt>
-                  <dd className="mt-1 text-sm text-gray-900">
-                    {processInstance.start_date
-                      ? new Date(processInstance.start_date).toLocaleDateString()
-                      : '-'}
+                  <dt className="text-sm font-medium text-base-dark">Start Date</dt>
+                  <dd className="mt-1 text-sm text-ink">
+                    {formatCaseDate(processInstance.start_date)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-gray-500">Current Step</dt>
-                  <dd className="mt-1 text-sm text-gray-900">Step {currentStep} of 5</dd>
+                  <dt className="text-sm font-medium text-base-dark">Current Step</dt>
+                  <dd className="mt-1 text-sm text-ink">{stepLabel(currentStep)}</dd>
                 </div>
               </dl>
             </div>
@@ -221,9 +198,9 @@ export default async function CaseDetailPage({
 
         {tab === 'tasks' && (
           <div>
-            <h3 className="text-lg font-medium text-gray-900 mb-4">Tasks</h3>
+            <h3 className="text-lg font-medium text-ink mb-4">Tasks</h3>
             {!tasks || tasks.length === 0 ? (
-              <p className="text-gray-500">No tasks yet.</p>
+              <p className="text-base-dark">No tasks yet.</p>
             ) : (
               <div className="space-y-4">
                 {tasks.map((task) => {
@@ -231,23 +208,23 @@ export default async function CaseDetailPage({
                   return (
                     <div
                       key={task.id}
-                      className="flex items-center justify-between p-4 border border-gray-200 rounded-lg"
+                      className="flex items-center justify-between p-4 border border-base-lighter rounded-lg"
                     >
                       <div>
                         <div className="flex items-center space-x-3">
-                          <span className="text-sm font-medium text-gray-900">{task.name}</span>
-                          <StatusBadge status={task.status || 'pending'} />
+                          <span className="text-sm font-medium text-ink">{task.name}</span>
+                          <StatusChip status={task.status || 'pending'} />
                         </div>
-                        <p className="text-sm text-gray-500 mt-1">{task.description}</p>
-                        <p className="text-xs text-gray-400 mt-1">
-                          Step {taskMeta?.step_number || '-'} •{' '}
+                        <p className="text-sm text-base-dark mt-1">{task.description}</p>
+                        <p className="text-xs text-base mt-1">
+                          {taskMeta?.step_number ? stepLabel(taskMeta.step_number) : '-'} •{' '}
                           {new Date(task.created_at).toLocaleString()}
                         </p>
                       </div>
                       {task.status !== 'completed' && (
                         <Link
                           href={`/step/${taskMeta?.step_number || 2}/${id}`}
-                          className="text-sm text-green-600 hover:text-green-800"
+                          className="text-sm text-primary hover:text-primary-dark"
                         >
                           Go to task
                         </Link>
@@ -262,9 +239,9 @@ export default async function CaseDetailPage({
 
         {tab === 'documents' && (
           <div>
-            <h3 className="text-lg font-medium text-gray-900 mb-4">Documents</h3>
+            <h3 className="text-lg font-medium text-ink mb-4">Documents</h3>
             {!documents || documents.length === 0 ? (
-              <p className="text-gray-500">No documents yet.</p>
+              <p className="text-base-dark">No documents yet.</p>
             ) : (
               <div className="space-y-4">
                 {documents.map((doc) => {
@@ -272,26 +249,26 @@ export default async function CaseDetailPage({
                   return (
                     <div
                       key={doc.id}
-                      className="flex items-center justify-between p-4 border border-gray-200 rounded-lg"
+                      className="flex items-center justify-between p-4 border border-base-lighter rounded-lg"
                     >
                       <div>
                         <div className="flex items-center space-x-3">
-                          <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <svg className="w-5 h-5 text-base" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                           </svg>
-                          <span className="text-sm font-medium text-gray-900">{doc.title}</span>
-                          <StatusBadge status={doc.status || 'draft'} />
+                          <span className="text-sm font-medium text-ink">{doc.title}</span>
+                          <StatusChip status={doc.status || 'draft'} />
                         </div>
-                        <p className="text-sm text-gray-500 mt-1 ml-8">
+                        <p className="text-sm text-base-dark mt-1 ml-8">
                           {docMeta?.document_role === 'draft' ? 'Applicant Draft' : 'Analysis Document'}
                         </p>
-                        <p className="text-xs text-gray-400 mt-1 ml-8">
+                        <p className="text-xs text-base mt-1 ml-8">
                           Created {new Date(doc.created_at).toLocaleString()}
                         </p>
                       </div>
                       <Link
                         href={`/step/${docMeta?.document_role === 'draft' ? 3 : 4}/${id}`}
-                        className="text-sm text-green-600 hover:text-green-800"
+                        className="text-sm text-primary hover:text-primary-dark"
                       >
                         View
                       </Link>
@@ -303,6 +280,7 @@ export default async function CaseDetailPage({
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 }

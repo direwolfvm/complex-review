@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import MarkdownEditor from '@/components/editor/MarkdownEditor';
+import StatusChip from '@/components/ui/StatusChip';
 import type { ProcessInstance, DecisionElement, CaseEvent, Document, CaseEventWorkflowMeta, DocumentWorkflowMeta } from '@/lib/types/database';
 
 interface Step4AnalysisProps {
@@ -169,7 +170,7 @@ export default function Step4Analysis({
     <div className="max-w-7xl mx-auto">
       {/* Revision notice */}
       {isRevision && (
-        <div className="mb-4 bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded-md">
+        <div className="mb-4 bg-warning-lighter border border-yellow-20v text-ink px-4 py-3 rounded-md">
           <div className="flex items-center">
             <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -182,38 +183,36 @@ export default function Step4Analysis({
         </div>
       )}
 
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
+      <div className="bg-white rounded-lg border border-base-lighter p-6">
         {/* Header */}
         <div className="mb-6">
-          <div className="flex items-center space-x-2 text-sm text-gray-500 mb-2">
-            <span>Step 4 of 5</span>
+          <div className="flex items-center space-x-2 text-sm text-base-dark mb-2">
+            <span className="uppercase tracking-wide text-xs font-bold">Agency review</span>
             {isCompleted && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                Completed
-              </span>
+              <StatusChip status="completed" />
             )}
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Environmental Review Analysis</h1>
-          <p className="text-gray-600 mt-1">
+          <h1 className="text-2xl font-bold text-ink">Environmental review analysis</h1>
+          <p className="text-base-dark mt-1">
             {decisionElement?.description || 'Review the applicant document and produce the environmental analysis'}
           </p>
         </div>
 
         {error && (
-          <div className="mb-4 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md text-sm">
+          <div role="alert" className="mb-4 bg-error-lighter border-l-[6px] border-error-dark text-ink px-4 py-3 text-sm">
             {error}
           </div>
         )}
 
         {isCompleted ? (
           <div className="text-center py-8">
-            <svg className="mx-auto h-12 w-12 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="mx-auto h-12 w-12 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <p className="mt-4 text-gray-600">This step has been completed.</p>
+            <p className="mt-4 text-base-dark">This step has been completed.</p>
             <button
               onClick={() => router.push(`/case/${processInstance.id}`)}
-              className="mt-4 text-green-600 hover:text-green-800"
+              className="mt-4 text-primary hover:text-primary-dark"
             >
               View Case
             </button>
@@ -225,7 +224,7 @@ export default function Step4Analysis({
               <div className="flex items-center space-x-2">
                 <button
                   onClick={() => setShowDraft(!showDraft)}
-                  className={`px-3 py-1 rounded-sm text-sm ${showDraft ? 'bg-gray-200 text-gray-800' : 'bg-gray-100 text-gray-600'}`}
+                  className={`px-3 py-1 rounded-sm text-sm ${showDraft ? 'bg-gray-10 text-ink' : 'bg-base-lightest text-base-dark'}`}
                 >
                   {showDraft ? 'Hide' : 'Show'} Applicant Draft
                 </button>
@@ -236,12 +235,12 @@ export default function Step4Analysis({
             <div className={`grid gap-4 ${showDraft ? 'md:grid-cols-2' : ''}`}>
               {/* Applicant draft (read-only) */}
               {showDraft && draftDoc && (
-                <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                  <h3 className="text-sm font-medium text-gray-700 mb-2">Applicant Draft Document</h3>
+                <div className="border border-base-lighter rounded-lg p-4 bg-gray-2">
+                  <h3 className="text-sm font-medium text-ink mb-2">Applicant draft document</h3>
                   {hedgedocBaseUrl ? (
-                    <div className="border border-gray-300 rounded-lg overflow-hidden bg-white">
+                    <div className="border border-base-light rounded-lg overflow-hidden bg-white">
                       {!draftHedgeDocId ? (
-                        <div className="p-4 text-sm text-gray-600">
+                        <div className="p-4 text-sm text-base-dark">
                           Draft note is not linked yet. It will appear here once a HedgeDoc note ID is saved.
                         </div>
                       ) : (
@@ -256,7 +255,7 @@ export default function Step4Analysis({
                     </div>
                   ) : (
                     <div className="prose prose-sm max-w-none overflow-y-auto max-h-[600px] bg-white p-4 rounded-sm border">
-                      <pre className="whitespace-pre-wrap text-sm text-gray-800 font-sans">
+                      <pre className="whitespace-pre-wrap text-sm text-ink font-sans">
                         {draftMeta?.markdown_content || 'No content'}
                       </pre>
                     </div>
@@ -266,9 +265,9 @@ export default function Step4Analysis({
 
               {/* Analysis editor */}
               <div className={showDraft ? '' : 'col-span-full'}>
-                <h3 className="text-sm font-medium text-gray-700 mb-2">Your Analysis</h3>
+                <h3 className="text-sm font-medium text-ink mb-2">Your analysis</h3>
                 {hedgedocBaseUrl ? (
-                  <div className="border border-gray-300 rounded-lg overflow-hidden">
+                  <div className="border border-base-light rounded-lg overflow-hidden">
                     <iframe
                       title="HedgeDoc Analysis Editor"
                       src={analysisHedgeDocId && hedgedocOrigin
@@ -295,7 +294,7 @@ export default function Step4Analysis({
               <button
                 onClick={handleSave}
                 disabled={saving || !isCurrentStep || !!hedgedocBaseUrl}
-                className="px-4 py-2 text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                className="px-4 py-2 text-ink border border-base-light rounded-md hover:bg-base-lightest disabled:opacity-50"
               >
                 {hedgedocBaseUrl ? 'Auto-saved in HedgeDoc' : saving ? 'Saving...' : 'Save Draft'}
               </button>
@@ -303,14 +302,14 @@ export default function Step4Analysis({
               <div className="flex space-x-4">
                 <button
                   onClick={() => router.push(`/case/${processInstance.id}`)}
-                  className="px-4 py-2 text-gray-700 hover:text-gray-900"
+                  className="px-4 py-2 border-2 border-ink bg-white text-ink font-bold rounded-md hover:bg-base-lightest"
                 >
-                  Back to Case
+                  &larr; Back to case
                 </button>
                 <button
                   onClick={handleComplete}
                   disabled={loading || !isCurrentStep || (!hedgedocBaseUrl && !content.trim())}
-                  className="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50"
+                  className="px-6 py-2 bg-primary text-white rounded-md hover:bg-primary-dark disabled:opacity-50"
                 >
                   {loading ? 'Submitting...' : 'Submit for Approval'}
                 </button>

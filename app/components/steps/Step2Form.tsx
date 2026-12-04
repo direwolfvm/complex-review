@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Form from '@rjsf/core';
 import validator from '@rjsf/validator-ajv8';
+import StatusChip from '@/components/ui/StatusChip';
 import type { RJSFSchema } from '@rjsf/utils';
 
 // The schema's own property map, so filterSchema can hand its result straight back
@@ -11,6 +12,7 @@ import type { RJSFSchema } from '@rjsf/utils';
 type SchemaProperties = NonNullable<RJSFSchema['properties']>;
 type SchemaProperty = SchemaProperties[string];
 import type { Project, ProcessInstance, DecisionElement } from '@/lib/types/database';
+import { pdsTemplates } from '@/components/forms/rjsfTemplates';
 
 interface Step2FormProps {
   processInstance: ProcessInstance;
@@ -210,41 +212,39 @@ export default function Step2Form({
   const isCompleted = currentStep > 2;
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
+    <div className="max-w-4xl">
+      <div className="bg-white rounded-lg border border-base-lighter p-6">
         {/* Header */}
         <div className="mb-6">
-          <div className="flex items-center space-x-2 text-sm text-gray-500 mb-2">
-            <span>Step 2 of 5</span>
+          <div className="flex items-center space-x-2 text-sm text-base-dark mb-2">
+            <span className="uppercase tracking-wide text-xs font-bold">Applicant</span>
             {isCompleted && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                Completed
-              </span>
+              <StatusChip status="completed" />
             )}
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Project Information</h1>
-          <p className="text-gray-600 mt-1">
+          <h1 className="text-2xl font-bold text-ink">Project information</h1>
+          <p className="text-base-dark mt-1">
             {decisionElement?.description || 'Provide details about your project'}
           </p>
         </div>
 
         {error && (
-          <div className="mb-4 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md text-sm">
+          <div role="alert" className="mb-4 bg-error-lighter border-l-[6px] border-error-dark text-ink px-4 py-3 text-sm">
             {error}
           </div>
         )}
 
         {isCompleted ? (
           <div className="text-center py-8">
-            <svg className="mx-auto h-12 w-12 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="mx-auto h-12 w-12 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <p className="mt-4 text-gray-600">This step has been completed.</p>
+            <p className="mt-4 text-base-dark">This step has been completed.</p>
             <button
               onClick={() => router.push(`/step/3/${processInstance.id}`)}
-              className="mt-4 text-green-600 hover:text-green-800"
+              className="mt-4 text-primary hover:text-primary-dark"
             >
-              Continue to Step 3
+              Continue to Applicant document
             </button>
           </div>
         ) : (
@@ -254,23 +254,25 @@ export default function Step2Form({
             uiSchema={uiSchema}
             formData={initialFormData}
             validator={validator}
+            templates={pdsTemplates}
+            showErrorList={false}
             onSubmit={handleSubmit}
             disabled={loading || !isCurrentStep}
           >
-            <div className="mt-6 flex space-x-4">
-              <button
-                type="submit"
-                disabled={loading || !isCurrentStep}
-                className="flex-1 bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50"
-              >
-                {loading ? 'Saving...' : 'Save and Continue'}
-              </button>
+            <div className="mt-6 flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => router.push(`/case/${processInstance.id}`)}
-                className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+                className="px-4 py-2 border-2 border-ink bg-white text-ink font-bold rounded-md hover:bg-base-lightest"
               >
-                Back to Case
+                &larr; Back to case
+              </button>
+              <button
+                type="submit"
+                disabled={loading || !isCurrentStep}
+                className="bg-primary text-white font-bold px-4 py-2 rounded-md hover:bg-primary-dark disabled:bg-base-light disabled:text-ink"
+              >
+                {loading ? 'Saving...' : 'Save and Continue \u2192'}
               </button>
             </div>
           </Form>

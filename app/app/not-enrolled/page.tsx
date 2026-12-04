@@ -25,14 +25,14 @@ export default async function NotEnrolledPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen flex items-center justify-center bg-gray-2 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-6 text-center">
-        <h1 className="text-2xl font-bold text-gray-900">Your account is not enrolled</h1>
-        <p className="text-gray-600">
+        <h1 className="text-2xl font-bold text-ink">Your account is not enrolled</h1>
+        <p className="text-base-dark">
           You are signed in{user.email ? <> as <strong>{user.email}</strong></> : null}, but this account
           does not have access to Review Works. Ask an administrator to add you.
         </p>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-base-dark">
           Login.gov accounts with a verified .gov or .mil email address are enrolled automatically.
         </p>
         <SignOutButton />

@@ -29,62 +29,62 @@ export default function NewCasePage() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <div className="bg-white rounded-lg border border-gray-200 p-8">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Start New Case</h1>
-        <p className="text-gray-600 mb-6">
+      <div className="bg-white rounded-lg border border-base-lighter p-8">
+        <h1 className="text-2xl font-bold text-ink mb-2">Start new case</h1>
+        <p className="text-base-dark mb-6">
           Begin a new environmental review process. You&apos;ll be guided through a 5-step workflow:
         </p>
 
         <ol className="space-y-3 mb-8">
           <li className="flex items-start">
-            <span className="shrink-0 w-6 h-6 bg-green-100 text-green-800 rounded-full flex items-center justify-center text-sm font-medium mr-3">
+            <span className="shrink-0 w-6 h-6 bg-primary-lighter text-primary-dark rounded-full flex items-center justify-center text-sm font-medium mr-3">
               ✓
             </span>
             <div>
-              <span className="font-medium text-gray-900">Step 1: Authentication</span>
-              <span className="text-green-600 ml-2">(Complete)</span>
+              <span className="font-medium text-ink">Step 1: Authentication</span>
+              <span className="text-primary ml-2">(Complete)</span>
             </div>
           </li>
           <li className="flex items-start">
-            <span className="shrink-0 w-6 h-6 bg-green-100 text-green-800 rounded-full flex items-center justify-center text-sm font-medium mr-3">
+            <span className="shrink-0 w-6 h-6 bg-primary-lighter text-primary-dark rounded-full flex items-center justify-center text-sm font-medium mr-3">
               2
             </span>
             <div>
-              <span className="font-medium text-gray-900">Step 2: Project Information</span>
-              <p className="text-sm text-gray-500">Fill out the project details form</p>
+              <span className="font-medium text-ink">Step 2: Project Information</span>
+              <p className="text-sm text-base-dark">Fill out the project details form</p>
             </div>
           </li>
           <li className="flex items-start">
-            <span className="shrink-0 w-6 h-6 bg-gray-100 text-gray-800 rounded-full flex items-center justify-center text-sm font-medium mr-3">
+            <span className="shrink-0 w-6 h-6 bg-base-lightest text-ink rounded-full flex items-center justify-center text-sm font-medium mr-3">
               3
             </span>
             <div>
-              <span className="font-medium text-gray-900">Step 3: Applicant Document</span>
-              <p className="text-sm text-gray-500">Draft your project analysis document</p>
+              <span className="font-medium text-ink">Step 3: Applicant Document</span>
+              <p className="text-sm text-base-dark">Draft your project analysis document</p>
             </div>
           </li>
           <li className="flex items-start">
-            <span className="shrink-0 w-6 h-6 bg-gray-100 text-gray-800 rounded-full flex items-center justify-center text-sm font-medium mr-3">
+            <span className="shrink-0 w-6 h-6 bg-base-lightest text-ink rounded-full flex items-center justify-center text-sm font-medium mr-3">
               4
             </span>
             <div>
-              <span className="font-medium text-gray-900">Step 4: Analyst Review</span>
-              <p className="text-sm text-gray-500">Agency analyst reviews and creates analysis</p>
+              <span className="font-medium text-ink">Step 4: Analyst Review</span>
+              <p className="text-sm text-base-dark">Agency analyst reviews and creates analysis</p>
             </div>
           </li>
           <li className="flex items-start">
-            <span className="shrink-0 w-6 h-6 bg-gray-100 text-gray-800 rounded-full flex items-center justify-center text-sm font-medium mr-3">
+            <span className="shrink-0 w-6 h-6 bg-base-lightest text-ink rounded-full flex items-center justify-center text-sm font-medium mr-3">
               5
             </span>
             <div>
-              <span className="font-medium text-gray-900">Step 5: Approval</span>
-              <p className="text-sm text-gray-500">Final review and approval</p>
+              <span className="font-medium text-ink">Step 5: Approval</span>
+              <p className="text-sm text-base-dark">Final review and approval</p>
             </div>
           </li>
         </ol>
 
         {error && (
-          <div className="mb-4 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md text-sm">
+          <div className="mb-4 bg-error-lighter border border-error-dark text-error-dark px-4 py-3 rounded-md text-sm">
             {error}
           </div>
         )}
@@ -93,13 +93,13 @@ export default function NewCasePage() {
           <button
             onClick={handleCreateCase}
             disabled={loading}
-            className="flex-1 bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50"
+            className="flex-1 bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark disabled:opacity-50"
           >
             {loading ? 'Creating...' : 'Start Case'}
           </button>
           <button
             onClick={() => router.back()}
-            className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+            className="px-4 py-2 border border-base-light rounded-md text-ink hover:bg-base-lightest"
           >
             Cancel
           </button>
