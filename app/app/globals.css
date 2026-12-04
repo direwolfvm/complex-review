@@ -1,45 +1,120 @@
 @import 'tailwindcss';
 
-@theme {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+/*
+  PIC Design System tokens (permitting-workflow-system-prototypes skill,
+  snapshot 1796161321-e523). ReviewWorks is the "forest" app: the
+  green-cool vivid ramp stands in for the system's primary blue.
+  Everything else is CORE.
+*/
+@font-face {
+  font-family: 'Public Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/public-sans-latin-400-normal.woff2') format('woff2');
 }
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+@font-face {
+  font-family: 'Public Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/public-sans-latin-700-normal.woff2') format('woff2');
+}
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
+@theme {
+  --font-sans: 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  /* App identity: Forest (green-cool vivid) */
+  --color-primary: #154c21;          /* green-cool-70v */
+  --color-primary-dark: #19311e;     /* green-cool-80v, header and footer bands */
+  --color-primary-light: #b7f5bd;    /* green-cool-10v */
+  --color-primary-lighter: #e3f5e1;  /* green-cool-5v */
+
+  /* CORE neutrals */
+  --color-ink: #1b1b1b;
+  --color-base-dark: #565c65;
+  --color-base: #71767a;
+  --color-base-light: #a9aeb1;
+  --color-base-lighter: #dfe1e2;
+  --color-base-lightest: #f0f0f0;
+  --color-gray-2: #f9f9f9;
+  --color-gray-10: #e6e6e6;
+
+  /* CORE state */
+  --color-focus: #2491ff;            /* blue-40v */
+  --color-success-dark: #008817;
+  --color-success: #00a91c;
+  --color-success-lighter: #ecf3ec;  /* green-cool-5 */
+  --color-warning: #ffbe2e;
+  --color-warning-lighter: #faf3d1;
+  --color-yellow-20v: #face00;
+  --color-error-dark: #b50909;
+  --color-error-lighter: #f4e3db;
+  --color-info: #00bde3;
+  --color-info-lighter: #e7f6f8;
+  --color-link: #005ea2;             /* primary blue, links inside body text */
+
+  /* Radius: USWDS scale */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 4px rgba(0, 0, 0, 0.08);
+  --shadow-menu: 0 2px 8px rgba(0, 0, 0, 0.15);
+  --shadow-raised: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
 @layer base {
   *,
   ::after,
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--color-base-lighter, currentcolor);
+  }
+
+  body {
+    color: var(--color-ink);
+    background: var(--color-gray-2);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  /* Visible focus everywhere: 3px blue-40v outline, 2px offset */
+  a:focus-visible,
+  button:focus-visible,
+  [role='tab']:focus-visible,
+  summary:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 0;
   }
 }
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 8px 16px;
+  background: var(--color-white, #fff);
+  color: var(--color-ink);
+  font-weight: 700;
 }
 
-/* Disable dark mode - keep light theme for form readability */
-/* @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-} */
-
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+.skip-link:focus {
+  left: 8px;
+  top: 8px;
 }
 
 /* RJSF Form Styling */
@@ -52,7 +127,7 @@ body {
 }
 
 .rjsf label {
-  @apply block text-sm font-medium text-gray-700 mb-1;
+  @apply block text-base font-bold text-ink mb-1;
 }
 
 .rjsf input[type="text"],
@@ -62,19 +137,19 @@ body {
 .rjsf input[type="date"],
 .rjsf textarea,
 .rjsf select {
-  @apply w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:outline-hidden focus:ring-2 focus:ring-green-500 focus:border-green-500 text-gray-900 bg-white;
+  @apply w-full px-3 py-2 border border-base-dark rounded-none text-ink bg-white;
 }
 
 /* Ensure all form inputs have readable dark text */
 input,
 textarea,
 select {
-  @apply text-gray-900 bg-white;
+  @apply text-ink bg-white;
 }
 
 input::placeholder,
 textarea::placeholder {
-  @apply text-gray-400;
+  @apply text-base;
 }
 
 .rjsf textarea {
@@ -82,15 +157,26 @@ textarea::placeholder {
 }
 
 .rjsf .field-description {
-  @apply text-sm text-gray-500 mt-1;
+  @apply text-sm text-base-dark mt-1;
 }
 
 .rjsf .text-danger {
-  @apply text-red-600 text-sm mt-1;
+  @apply text-error-dark text-sm mt-1;
+}
+
+/* Required-field message above the field: warning fill, 6px bar, icon and words */
+.field-error-above {
+  @apply flex items-start gap-2 mb-2 px-3 py-2 bg-warning-lighter border-l-[6px] border-warning text-ink text-sm;
+}
+
+.rjsf .has-error input,
+.rjsf .has-error textarea,
+.rjsf .has-error select {
+  @apply border-2 border-error-dark;
 }
 
 .rjsf button[type="submit"] {
-  @apply bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 focus:outline-hidden focus:ring-2 focus:ring-green-500 focus:ring-offset-2;
+  @apply bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark;
 }
 
 /* Status badges */
@@ -99,21 +185,21 @@ textarea::placeholder {
 }
 
 .badge-todo {
-  @apply bg-gray-100 text-gray-800;
+  @apply bg-base-lightest text-ink;
 }
 
 .badge-in-progress {
-  @apply bg-yellow-100 text-yellow-800;
+  @apply bg-warning-lighter text-ink;
 }
 
 .badge-done {
-  @apply bg-green-100 text-green-800;
+  @apply bg-primary-lighter text-primary-dark;
 }
 
 .badge-approved {
-  @apply bg-green-100 text-green-800;
+  @apply bg-primary-lighter text-primary-dark;
 }
 
 .badge-rejected {
-  @apply bg-red-100 text-red-800;
+  @apply bg-error-lighter text-error-dark;
 }

@@ -65,33 +65,33 @@ export default async function StepPage({
 
     return (
       <div className="max-w-3xl mx-auto">
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white rounded-lg border border-base-lighter p-6">
           <div className="text-center py-8">
-            <svg className="mx-auto h-16 w-16 text-yellow-500\" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="mx-auto h-16 w-16 text-ink\" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
-            <h1 className="mt-4 text-2xl font-bold text-gray-900">Access Restricted</h1>
-            <p className="mt-2 text-gray-600">
+            <h1 className="mt-4 text-2xl font-bold text-ink">Access restricted</h1>
+            <p className="mt-2 text-base-dark">
               You don&apos;t have permission to access this step.
             </p>
-            <div className="mt-4 p-4 bg-gray-50 rounded-md text-sm text-gray-600">
+            <div className="mt-4 p-4 bg-gray-2 rounded-md text-sm text-base-dark">
               <p><strong>Required Role:</strong> {requiredRoleName}</p>
               <p><strong>Your Roles:</strong> {userRoleNames}</p>
             </div>
-            <p className="mt-4 text-sm text-gray-500">
+            <p className="mt-4 text-sm text-base-dark">
               This step is assigned to a user with the <strong>{requiredRoleName}</strong> role.
               Please contact your administrator if you believe you should have access.
             </p>
             <div className="mt-6 space-x-4">
               <Link
                 href={`/case/${processId}`}
-                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700"
+                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary hover:bg-primary-dark"
               >
                 View Case Details
               </Link>
               <Link
                 href="/dashboard"
-                className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
+                className="inline-flex items-center px-4 py-2 border border-base-light text-sm font-medium rounded-md text-ink bg-white hover:bg-base-lightest"
               >
                 Back to Dashboard
               </Link>

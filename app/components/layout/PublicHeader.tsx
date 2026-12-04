@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { User } from '@supabase/supabase-js';
+import LogoTile from '@/components/layout/LogoTile';
 
 interface PublicHeaderProps {
   user: User | null;
@@ -18,28 +19,28 @@ export default function PublicHeader({ user }: PublicHeaderProps) {
   ];
 
   return (
-    <header className="bg-white border-b border-gray-200">
+    <>
+    <a href="#main-content" className="skip-link">Skip to main content</a>
+    <header className="bg-primary-dark text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link href="/" className="flex items-center space-x-2">
-            <svg className="w-8 h-8" viewBox="0 0 32 32" fill="none">
-              <rect x="14" y="22" width="4" height="8" rx="1" fill="#854d0e"/>
-              <polygon points="16,2 24,12 20,12 26,20 6,20 12,12 8,12" fill="#22c55e"/>
-            </svg>
-            <span className="font-bold text-xl text-gray-900">Review Works</span>
+          <Link href="/" className="flex items-center space-x-3">
+            <LogoTile />
+            <span className="font-bold text-xl text-white">Review Works</span>
           </Link>
 
           {/* Navigation */}
-          <nav className="hidden md:flex items-center space-x-8">
+          <nav aria-label="Main" className="hidden md:flex items-center space-x-8">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`text-sm font-medium transition-colors ${
+                aria-current={pathname === link.href ? 'page' : undefined}
+                className={`text-sm font-bold transition-colors ${
                   pathname === link.href
-                    ? 'text-green-600'
-                    : 'text-gray-600 hover:text-gray-900'
+                    ? 'text-white underline underline-offset-8 decoration-2'
+                    : 'text-white hover:text-primary-light'
                 }`}
               >
                 {link.label}
@@ -52,14 +53,14 @@ export default function PublicHeader({ user }: PublicHeaderProps) {
             {user ? (
               <Link
                 href="/dashboard"
-                className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors"
+                className="px-4 py-2 bg-white text-primary-dark text-sm font-bold rounded-md hover:bg-primary-lighter transition-colors"
               >
                 Dashboard
               </Link>
             ) : (
               <Link
                 href="/login"
-                className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors"
+                className="px-4 py-2 bg-white text-primary-dark text-sm font-bold rounded-md hover:bg-primary-lighter transition-colors"
               >
                 Sign In
               </Link>
@@ -68,5 +69,6 @@ export default function PublicHeader({ user }: PublicHeaderProps) {
         </div>
       </div>
     </header>
+    </>
   );
 }

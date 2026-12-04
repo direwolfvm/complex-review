@@ -101,25 +101,25 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen flex items-center justify-center bg-gray-2 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         <div className="text-center">
           <div className="flex justify-center mb-4">
             <svg className="w-16 h-16" viewBox="0 0 32 32" fill="none">
-              <rect x="14" y="22" width="4" height="8" rx="1" fill="#854d0e"/>
-              <polygon points="16,2 24,12 20,12 26,20 6,20 12,12 8,12" fill="#22c55e"/>
+              <rect x="14" y="22" width="4" height="8" rx="1" fill="#5c410a"/>
+              <polygon points="16,2 24,12 20,12 26,20 6,20 12,12 8,12" fill="#154c21"/>
             </svg>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">
+          <h1 className="text-3xl font-bold text-ink">
             Review Works
           </h1>
-          <h2 className="mt-4 text-xl text-gray-600">
+          <h2 className="mt-4 text-xl text-base-dark">
             {isSignUp ? 'Create your account' : 'Sign in to your account'}
           </h2>
         </div>
 
         {(error || queryError) && (
-          <div className="mt-8 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md text-sm">
+          <div className="mt-8 bg-error-lighter border border-error-dark text-error-dark px-4 py-3 rounded-md text-sm">
             {error || queryError}
           </div>
         )}
@@ -130,15 +130,15 @@ function LoginForm() {
               type="button"
               onClick={handleLoginGov}
               disabled={ssoLoading || loading}
-              className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-xs text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-card text-sm font-medium text-white bg-link hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {ssoLoading ? 'Redirecting...' : 'Sign in with Login.gov'}
             </button>
 
             <div className="flex items-center gap-4">
-              <div className="h-px flex-1 bg-gray-200" />
-              <div className="text-xs text-gray-500 font-medium">OR</div>
-              <div className="h-px flex-1 bg-gray-200" />
+              <div className="h-px flex-1 bg-gray-10" />
+              <div className="text-xs text-base-dark font-medium">OR</div>
+              <div className="h-px flex-1 bg-gray-10" />
             </div>
           </div>
         )}
@@ -146,14 +146,14 @@ function LoginForm() {
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
 
           {message && (
-            <div className="bg-green-50 border border-green-200 text-green-600 px-4 py-3 rounded-md text-sm">
+            <div className="bg-primary-lighter border border-primary-light text-primary px-4 py-3 rounded-md text-sm">
               {message}
             </div>
           )}
 
           <div className="space-y-4">
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="email" className="block text-sm font-medium text-ink">
                 Email address
               </label>
               <input
@@ -164,12 +164,12 @@ function LoginForm() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:outline-hidden focus:ring-green-500 focus:border-green-500"
+                className="mt-1 block w-full px-3 py-2 border border-base-dark rounded-none"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="password" className="block text-sm font-medium text-ink">
                 Password
               </label>
               <input
@@ -181,7 +181,7 @@ function LoginForm() {
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-xs focus:outline-hidden focus:ring-green-500 focus:border-green-500"
+                className="mt-1 block w-full px-3 py-2 border border-base-dark rounded-none"
               />
             </div>
           </div>
@@ -190,7 +190,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading || ssoLoading}
-              className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-xs text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-card text-sm font-medium text-white bg-primary hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? 'Loading...' : isSignUp ? 'Sign up' : 'Sign in'}
             </button>
@@ -204,7 +204,7 @@ function LoginForm() {
                 setError(null);
                 setMessage(null);
               }}
-              className="text-sm text-green-600 hover:text-green-500"
+              className="text-sm text-primary hover:text-primary-dark"
             >
               {isSignUp
                 ? 'Already have an account? Sign in'

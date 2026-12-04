@@ -136,38 +136,38 @@ export default function Step3Document({
 
   return (
     <div className="max-w-5xl mx-auto">
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
+      <div className="bg-white rounded-lg border border-base-lighter p-6">
         {/* Header */}
         <div className="mb-6">
-          <div className="flex items-center space-x-2 text-sm text-gray-500 mb-2">
+          <div className="flex items-center space-x-2 text-sm text-base-dark mb-2">
             <span>Step 3 of 5</span>
             {isCompleted && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary-lighter text-primary-dark">
                 Completed
               </span>
             )}
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Applicant Document</h1>
-          <p className="text-gray-600 mt-1">
+          <h1 className="text-2xl font-bold text-ink">Applicant document</h1>
+          <p className="text-base-dark mt-1">
             {decisionElement?.description || 'Draft your project analysis document'}
           </p>
         </div>
 
         {error && (
-          <div className="mb-4 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md text-sm">
+          <div className="mb-4 bg-error-lighter border border-error-dark text-error-dark px-4 py-3 rounded-md text-sm">
             {error}
           </div>
         )}
 
         {isCompleted ? (
           <div className="text-center py-8">
-            <svg className="mx-auto h-12 w-12 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="mx-auto h-12 w-12 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <p className="mt-4 text-gray-600">This step has been completed.</p>
+            <p className="mt-4 text-base-dark">This step has been completed.</p>
             <button
               onClick={() => router.push(`/case/${processInstance.id}`)}
-              className="mt-4 text-green-600 hover:text-green-800"
+              className="mt-4 text-primary hover:text-primary-dark"
             >
               View Case
             </button>
@@ -177,7 +177,7 @@ export default function Step3Document({
             {/* Editor */}
             <div className="mb-6">
               {hedgedocBaseUrl ? (
-                <div className="border border-gray-300 rounded-lg overflow-hidden">
+                <div className="border border-base-light rounded-lg overflow-hidden">
                   <iframe
                     title="HedgeDoc Editor"
                     src={hedgedocNoteId && hedgedocOrigin
@@ -203,7 +203,7 @@ export default function Step3Document({
               <button
                 onClick={handleSave}
                 disabled={saving || !isCurrentStep || !!hedgedocBaseUrl}
-                className="px-4 py-2 text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                className="px-4 py-2 text-ink border border-base-light rounded-md hover:bg-base-lightest disabled:opacity-50"
               >
                 {hedgedocBaseUrl ? 'Auto-saved in HedgeDoc' : saving ? 'Saving...' : 'Save Draft'}
               </button>
@@ -211,14 +211,14 @@ export default function Step3Document({
               <div className="flex space-x-4">
                 <button
                   onClick={() => router.push(`/case/${processInstance.id}`)}
-                  className="px-4 py-2 text-gray-700 hover:text-gray-900"
+                  className="px-4 py-2 text-ink hover:text-ink"
                 >
                   Back to Case
                 </button>
                 <button
                   onClick={handleComplete}
                   disabled={loading || !isCurrentStep || (!hedgedocBaseUrl && !content.trim())}
-                  className="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50"
+                  className="px-6 py-2 bg-primary text-white rounded-md hover:bg-primary-dark disabled:opacity-50"
                 >
                   {loading ? 'Submitting...' : 'Submit and Continue'}
                 </button>
