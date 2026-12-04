@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Form from '@rjsf/core';
 import validator from '@rjsf/validator-ajv8';
+import StatusChip from '@/components/ui/StatusChip';
 import type { RJSFSchema } from '@rjsf/utils';
 
 // The schema's own property map, so filterSchema can hand its result straight back
@@ -211,16 +212,14 @@ export default function Step2Form({
   const isCompleted = currentStep > 2;
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="max-w-4xl">
       <div className="bg-white rounded-lg border border-base-lighter p-6">
         {/* Header */}
         <div className="mb-6">
           <div className="flex items-center space-x-2 text-sm text-base-dark mb-2">
-            <span>Step 2 of 5</span>
+            <span className="uppercase tracking-wide text-xs font-bold">Applicant</span>
             {isCompleted && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary-lighter text-primary-dark">
-                Completed
-              </span>
+              <StatusChip status="completed" />
             )}
           </div>
           <h1 className="text-2xl font-bold text-ink">Project information</h1>
@@ -230,7 +229,7 @@ export default function Step2Form({
         </div>
 
         {error && (
-          <div className="mb-4 bg-error-lighter border border-error-dark text-error-dark px-4 py-3 rounded-md text-sm">
+          <div role="alert" className="mb-4 bg-error-lighter border-l-[6px] border-error-dark text-ink px-4 py-3 text-sm">
             {error}
           </div>
         )}
@@ -260,20 +259,20 @@ export default function Step2Form({
             onSubmit={handleSubmit}
             disabled={loading || !isCurrentStep}
           >
-            <div className="mt-6 flex space-x-4">
-              <button
-                type="submit"
-                disabled={loading || !isCurrentStep}
-                className="flex-1 bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark disabled:opacity-50"
-              >
-                {loading ? 'Saving...' : 'Save and Continue'}
-              </button>
+            <div className="mt-6 flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => router.push(`/case/${processInstance.id}`)}
-                className="px-4 py-2 border border-base-light rounded-md text-ink hover:bg-base-lightest"
+                className="px-4 py-2 border-2 border-ink bg-white text-ink font-bold rounded-md hover:bg-base-lightest"
               >
-                Back to Case
+                &larr; Back to case
+              </button>
+              <button
+                type="submit"
+                disabled={loading || !isCurrentStep}
+                className="bg-primary text-white font-bold px-4 py-2 rounded-md hover:bg-primary-dark disabled:bg-base-light disabled:text-ink"
+              >
+                {loading ? 'Saving...' : 'Save and Continue \u2192'}
               </button>
             </div>
           </Form>

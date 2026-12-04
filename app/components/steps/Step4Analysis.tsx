@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import MarkdownEditor from '@/components/editor/MarkdownEditor';
+import StatusChip from '@/components/ui/StatusChip';
 import type { ProcessInstance, DecisionElement, CaseEvent, Document, CaseEventWorkflowMeta, DocumentWorkflowMeta } from '@/lib/types/database';
 
 interface Step4AnalysisProps {
@@ -186,11 +187,9 @@ export default function Step4Analysis({
         {/* Header */}
         <div className="mb-6">
           <div className="flex items-center space-x-2 text-sm text-base-dark mb-2">
-            <span>Step 4 of 5</span>
+            <span className="uppercase tracking-wide text-xs font-bold">Agency review</span>
             {isCompleted && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary-lighter text-primary-dark">
-                Completed
-              </span>
+              <StatusChip status="completed" />
             )}
           </div>
           <h1 className="text-2xl font-bold text-ink">Environmental review analysis</h1>
@@ -200,7 +199,7 @@ export default function Step4Analysis({
         </div>
 
         {error && (
-          <div className="mb-4 bg-error-lighter border border-error-dark text-error-dark px-4 py-3 rounded-md text-sm">
+          <div role="alert" className="mb-4 bg-error-lighter border-l-[6px] border-error-dark text-ink px-4 py-3 text-sm">
             {error}
           </div>
         )}
@@ -303,9 +302,9 @@ export default function Step4Analysis({
               <div className="flex space-x-4">
                 <button
                   onClick={() => router.push(`/case/${processInstance.id}`)}
-                  className="px-4 py-2 text-ink hover:text-ink"
+                  className="px-4 py-2 border-2 border-ink bg-white text-ink font-bold rounded-md hover:bg-base-lightest"
                 >
-                  Back to Case
+                  &larr; Back to case
                 </button>
                 <button
                   onClick={handleComplete}

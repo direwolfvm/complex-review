@@ -2,46 +2,10 @@ import { createClient } from '@/lib/supabase/server';
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import StatusChip from '@/components/ui/StatusChip';
-import { stepName } from '@/lib/workflow/stepNames';
+import { stepName, handoffText } from '@/lib/workflow/stepNames';
+import CaseSideNav from '@/components/workflow/CaseSideNav';
 import type { ProcessInstanceWorkflowMeta, CaseEventWorkflowMeta, DocumentWorkflowMeta } from '@/lib/types/database';
 import { requireTenantContext } from '@/lib/tenant/server';
-
-function StepIndicator({ currentStep }: { currentStep: number }) {
-  const steps = [
-    { num: 1, name: 'Auth' },
-    { num: 2, name: 'Project Info' },
-    { num: 3, name: 'Draft Doc' },
-    { num: 4, name: 'Analysis' },
-    { num: 5, name: 'Approval' },
-  ];
-
-  return (
-    <div className="flex items-center space-x-2">
-      {steps.map((step, index) => (
-        <div key={step.num} className="flex items-center">
-          <div
-            className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-              step.num < currentStep
-                ? 'bg-primary-lighter text-primary-dark'
-                : step.num === currentStep
-                ? 'bg-primary text-white'
-                : 'bg-base-lightest text-base'
-            }`}
-          >
-            {step.num < currentStep ? '✓' : step.num}
-          </div>
-          {index < steps.length - 1 && (
-            <div
-              className={`w-8 h-1 ${
-                step.num < currentStep ? 'bg-primary-light' : 'bg-gray-10'
-              }`}
-            />
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export default async function CaseDetailPage({
   params,
@@ -103,8 +67,20 @@ export default async function CaseDetailPage({
     { id: 'documents', name: 'Documents' },
   ];
 
+  const handoff = handoffText(currentStep, processInstance.status);
+
   return (
-    <div className="space-y-6">
+    <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
+      <aside>
+        <CaseSideNav
+          processId={id}
+          caseTitle={project?.title || 'Untitled project'}
+          currentStep={currentStep}
+          active="overview"
+          completed={processInstance.status === 'completed'}
+        />
+      </aside>
+    <div className="space-y-6 min-w-0">
       {/* Header */}
       <div className="bg-white rounded-lg border border-base-lighter p-6">
         <div className="flex justify-between items-start">
@@ -117,8 +93,25 @@ export default async function CaseDetailPage({
           <StatusChip status={processInstance.status || 'draft'} />
         </div>
 
-        <div className="mt-6">
-          <StepIndicator currentStep={currentStep} />
+        {/* Hand-off status: who has the case and what happens next */}
+        <div className="mt-6 grid gap-4 border-l-8 border-info bg-info-lighter p-4 sm:grid-cols-[auto_1fr]" role="status">
+          <svg className="h-6 w-6 text-ink" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z" />
+          </svg>
+          <dl className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <dt className="text-sm font-bold text-ink">With</dt>
+              <dd className="text-ink">{handoff.holder}</dd>
+            </div>
+            <div>
+              <dt className="text-sm font-bold text-ink">Current step</dt>
+              <dd className="text-ink">{currentStep > 5 ? 'Complete' : stepName(currentStep)}</dd>
+            </div>
+            <div>
+              <dt className="text-sm font-bold text-ink">What happens next</dt>
+              <dd className="text-ink">{handoff.next}</dd>
+            </div>
+          </dl>
         </div>
 
         {/* Quick action */}
@@ -289,6 +282,7 @@ export default async function CaseDetailPage({
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 }

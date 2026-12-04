@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import StatusChip from '@/components/ui/StatusChip';
+import { stepName, handoffText } from '@/lib/workflow/stepNames';
 import { getRoleName } from '@/lib/workflow/engine';
 import { requireTenantContext } from '@/lib/tenant/server';
 import type { ProcessInstance, Project, CaseEventWorkflowMeta, ProcessInstanceWorkflowMeta, ProjectWorkflowMeta } from '@/lib/types/database';
@@ -73,17 +74,17 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex justify-between items-center bg-primary-lighter border border-primary-light rounded-xl p-6">
+      <div className="flex justify-between items-center bg-white shadow-card rounded-lg p-6 border-t-8 border-primary">
         <div>
           <h1 className="text-2xl font-bold text-ink">Dashboard</h1>
-          <p className="text-primary-dark/80 mt-1">Welcome back! Here&apos;s what needs your attention.</p>
+          <p className="text-base-dark mt-1">Your tasks and cases, and who has each one now.</p>
           {roleIds.length > 0 && (
             <div className="mt-2 flex items-center gap-2">
               <span className="text-sm text-base-dark">Your roles:</span>
               {roleIds.map((roleId) => (
                 <span
                   key={roleId}
-                  className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-lighter text-primary-dark"
+                  className="inline-flex items-center px-2 py-0.5 rounded-sm border border-primary-light text-xs font-bold uppercase tracking-wide bg-primary-lighter text-primary-dark"
                 >
                   {getRoleName(roleId as number)}
                 </span>
@@ -98,18 +99,18 @@ export default async function DashboardPage() {
         </div>
         <Link
           href="/case/new"
-          className="inline-flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-primary-dark"
+          className="inline-flex items-center px-4 py-2 bg-primary text-white font-bold rounded-md hover:bg-primary-dark"
         >
-          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg aria-hidden="true" className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
-          New Case
+          New case
         </Link>
       </div>
 
       {/* My Tasks Section */}
       <section>
-        <h2 className="text-lg font-semibold text-primary-dark mb-4">My tasks</h2>
+        <h2 className="text-lg font-bold text-ink mb-4">My tasks</h2>
         {tasks.length === 0 ? (
           <div className="bg-white rounded-lg border border-base-lighter p-8 text-center">
             <svg className="mx-auto h-12 w-12 text-base" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -118,26 +119,26 @@ export default async function DashboardPage() {
             <p className="mt-4 text-base-dark">No pending tasks. You&apos;re all caught up!</p>
           </div>
         ) : (
-          <div className="bg-white rounded-lg border border-primary-light overflow-hidden">
+          <div className="bg-white rounded-lg border border-base-lighter shadow-card overflow-x-auto">
             <table className="min-w-full divide-y divide-base-lighter">
-              <thead className="bg-primary-lighter">
+              <thead className="bg-base-lightest">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-base-dark uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                     Task
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-base-dark uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                     Case
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-base-dark uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                     Step
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-base-dark uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-base-dark uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                     Created
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-base-dark uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-bold text-ink uppercase tracking-wider">
                     Action
                   </th>
                 </tr>
@@ -149,7 +150,7 @@ export default async function DashboardPage() {
                   const meta = task.other as CaseEventWorkflowMeta;
 
                   return (
-                    <tr key={task.id} className="hover:bg-primary-lighter/50">
+                    <tr key={task.id} className="hover:bg-base-lightest">
                       <td className="px-6 py-4">
                         <div className="text-sm font-medium text-ink">{task.name}</div>
                         <div className="text-sm text-base-dark">{task.description}</div>
@@ -158,7 +159,7 @@ export default async function DashboardPage() {
                         <div className="text-sm text-ink">{project?.title || 'Untitled Project'}</div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-base-dark">Step {meta?.step_number || '-'}</div>
+                        <div className="text-sm text-ink">{meta?.step_number ? stepName(meta.step_number) : '-'}</div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <StatusChip status={task.status || 'pending'} />
@@ -186,7 +187,7 @@ export default async function DashboardPage() {
       {/* My Cases Section */}
       <section>
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg font-semibold text-primary-dark">My cases</h2>
+          <h2 className="text-lg font-bold text-ink">My cases</h2>
           <Link href="/cases" className="text-sm text-primary hover:text-primary-dark">
             View all
           </Link>
@@ -205,32 +206,43 @@ export default async function DashboardPage() {
             </Link>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {cases.slice(0, 6).map((c) => {
-              const project = c.project as unknown as Project;
-              const meta = c.other as ProcessInstanceWorkflowMeta;
-
-              return (
-                <Link
-                  key={c.id}
-                  href={`/case/${c.id}`}
-                  className="block bg-white rounded-lg border border-primary-light p-4 hover:border-primary hover:shadow-card transition-all"
-                >
-                  <div className="flex justify-between items-start">
-                    <h3 className="text-sm font-medium text-ink">
-                      {project?.title || 'Untitled Project'}
-                    </h3>
-                    <StatusChip status={c.status || 'draft'} />
-                  </div>
-                  <p className="mt-1 text-sm text-base-dark">{c.stage || 'Getting started'}</p>
-                  <div className="mt-3 flex items-center text-xs text-base">
-                    <span>Step {meta?.current_step || 1} of 5</span>
-                    <span className="mx-2">•</span>
-                    <span>{new Date(c.created_at).toLocaleDateString()}</span>
-                  </div>
-                </Link>
-              );
-            })}
+          <div className="bg-white rounded-lg border border-base-lighter shadow-card overflow-x-auto">
+            <table className="min-w-full divide-y divide-base-lighter">
+              <caption className="sr-only">Cases you started or are assigned to</caption>
+              <thead className="bg-base-lightest">
+                <tr>
+                  {['Case', 'Current step', 'With', 'Status', 'Started'].map((h) => (
+                    <th key={h} scope="col" className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-base-lighter">
+                {cases.slice(0, 10).map((c) => {
+                  const project = c.project as unknown as Project;
+                  const meta = c.other as ProcessInstanceWorkflowMeta;
+                  const step = meta?.current_step || 1;
+                  return (
+                    <tr key={c.id} className="hover:bg-base-lightest">
+                      <td className="px-6 py-4">
+                        <Link href={`/case/${c.id}`} className="font-bold text-primary underline hover:text-primary-dark">
+                          {project?.title || 'Untitled project'}
+                        </Link>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-ink">{step > 5 ? 'Complete' : stepName(step)}</td>
+                      <td className="px-6 py-4 text-sm text-ink">{handoffText(step, c.status).holder}</td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <StatusChip status={c.status || 'draft'} />
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-base-dark">
+                        {new Date(c.created_at).toLocaleDateString()}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </section>
