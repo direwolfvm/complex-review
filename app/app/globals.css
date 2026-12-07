@@ -1,3 +1,10 @@
+/*
+  Layer order: USWDS component styles (app/styles/uswds.scss) sit above
+  Tailwind's reset and below Tailwind utilities, so a utility class can
+  still adjust a USWDS component.
+*/
+@layer theme, base, uswds, components, utilities;
+
 @import 'tailwindcss';
 
 /*
@@ -16,6 +23,23 @@
 
 @font-face {
   font-family: 'Public Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/public-sans-latin-700-normal.woff2') format('woff2');
+}
+
+/* USWDS component styles ask for this family name */
+@font-face {
+  font-family: 'Public Sans Web';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/public-sans-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Public Sans Web';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
@@ -101,21 +125,6 @@
   }
 }
 
-.skip-link {
-  position: absolute;
-  left: -9999px;
-  top: 0;
-  z-index: 100;
-  padding: 8px 16px;
-  background: var(--color-white, #fff);
-  color: var(--color-ink);
-  font-weight: 700;
-}
-
-.skip-link:focus {
-  left: 8px;
-  top: 8px;
-}
 
 /* RJSF Form Styling */
 .rjsf {
@@ -179,27 +188,3 @@ textarea::placeholder {
   @apply bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark;
 }
 
-/* Status badges */
-.badge {
-  @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
-}
-
-.badge-todo {
-  @apply bg-base-lightest text-ink;
-}
-
-.badge-in-progress {
-  @apply bg-warning-lighter text-ink;
-}
-
-.badge-done {
-  @apply bg-primary-lighter text-primary-dark;
-}
-
-.badge-approved {
-  @apply bg-primary-lighter text-primary-dark;
-}
-
-.badge-rejected {
-  @apply bg-error-lighter text-error-dark;
-}

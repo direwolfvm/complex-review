@@ -46,7 +46,7 @@ export default async function CasesPage() {
         </div>
         <Link
           href="/case/new"
-          className="inline-flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-primary-dark"
+          className="usa-button"
         >
           <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -64,29 +64,29 @@ export default async function CasesPage() {
           <p className="mt-2 text-base-dark">Get started by creating a new case.</p>
           <Link
             href="/case/new"
-            className="mt-4 inline-flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-primary-dark"
+            className="usa-button mt-4"
           >
             Create your first case
           </Link>
         </div>
       ) : (
         <div className="bg-white rounded-lg border border-base-lighter overflow-hidden">
-          <table className="min-w-full divide-y divide-base-lighter">
+          <table className="usa-table usa-table--borderless min-w-full my-0">
             <thead className="bg-base-lightest">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                   Project
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                   Current step
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                   Status
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                   Started
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-bold text-ink uppercase tracking-wider">
+                <th scope="col" className="px-6 py-3 text-right text-xs font-bold text-ink uppercase tracking-wider">
                   Actions
                 </th>
               </tr>

@@ -84,7 +84,7 @@ export default async function DashboardPage() {
               {roleIds.map((roleId) => (
                 <span
                   key={roleId}
-                  className="inline-flex items-center px-2 py-0.5 rounded-sm border border-primary-light text-xs font-bold uppercase tracking-wide bg-primary-lighter text-primary-dark"
+                  className="usa-tag border border-primary-light bg-primary-lighter font-bold text-primary-dark"
                 >
                   {getRoleName(roleId as number)}
                 </span>
@@ -99,7 +99,7 @@ export default async function DashboardPage() {
         </div>
         <Link
           href="/case/new"
-          className="inline-flex items-center px-4 py-2 bg-primary text-white font-bold rounded-md hover:bg-primary-dark"
+          className="usa-button"
         >
           <svg aria-hidden="true" className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -120,25 +120,25 @@ export default async function DashboardPage() {
           </div>
         ) : (
           <div className="bg-white rounded-lg border border-base-lighter shadow-card overflow-x-auto">
-            <table className="min-w-full divide-y divide-base-lighter">
+            <table className="usa-table usa-table--borderless min-w-full my-0">
               <thead className="bg-base-lightest">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                     Task
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                     Case
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                     Step
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-bold text-ink uppercase tracking-wider">
                     Created
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-bold text-ink uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-3 text-right text-xs font-bold text-ink uppercase tracking-wider">
                     Action
                   </th>
                 </tr>
@@ -207,7 +207,7 @@ export default async function DashboardPage() {
           </div>
         ) : (
           <div className="bg-white rounded-lg border border-base-lighter shadow-card overflow-x-auto">
-            <table className="min-w-full divide-y divide-base-lighter">
+            <table className="usa-table usa-table--borderless min-w-full my-0">
               <caption className="sr-only">Cases you started or are assigned to</caption>
               <thead className="bg-base-lightest">
                 <tr>

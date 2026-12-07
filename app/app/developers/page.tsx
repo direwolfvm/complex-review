@@ -36,7 +36,7 @@ export default function DeveloperResourcesPage() {
         {/* Tab Navigation */}
         <nav className="flex flex-wrap border-b border-base-lighter mb-8">
           {tabs.map((tab) => (
-            <button
+            <button type="button"
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`px-4 py-3 text-sm font-medium border-b-2 -mb-px transition-colors ${
@@ -168,13 +168,13 @@ Prefer: return=representation`}
           and title.
         </p>
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-base-lighter">
+          <table className="usa-table usa-table--borderless min-w-full my-0">
             <thead className="bg-gray-2">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">ID</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Title</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Role</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Description</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">ID</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Title</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Role</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Description</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-base-lighter">
@@ -234,12 +234,14 @@ function AuthTab() {
         />
       </div>
 
-      <div className="bg-warning-lighter border border-yellow-20v rounded-lg p-4">
-        <p className="text-sm text-ink">
+      <div className="usa-alert usa-alert--warning usa-alert--slim">
+        <div className="usa-alert__body">
+          <p className="usa-alert__text">
           <strong>Important:</strong> Save the <code className="bg-warning-lighter px-1 rounded-sm">access_token</code> and{' '}
           <code className="bg-warning-lighter px-1 rounded-sm">user.id</code> for subsequent API requests.
           The user must have the appropriate role assigned in <code className="bg-warning-lighter px-1 rounded-sm">user_assignments</code>.
         </p>
+        </div>
       </div>
     </div>
   );
@@ -284,13 +286,13 @@ function ProjectTab() {
       <div>
         <h3 className="text-lg font-semibold text-ink mb-2">Project fields</h3>
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-base-lighter">
+          <table className="usa-table usa-table--borderless min-w-full my-0">
             <thead className="bg-gray-2">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Field</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Type</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Required</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Description</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Field</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Type</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Required</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Description</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-base-lighter">
@@ -375,13 +377,13 @@ function ProcessTab() {
       <div>
         <h3 className="text-lg font-semibold text-ink mb-2">Process instance fields</h3>
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-base-lighter">
+          <table className="usa-table usa-table--borderless min-w-full my-0">
             <thead className="bg-gray-2">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Field</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Type</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Required</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Description</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Field</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Type</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Required</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Description</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-base-lighter">
@@ -453,12 +455,12 @@ function TasksTab() {
       <div>
         <h3 className="text-lg font-semibold text-ink mb-2">Task fields</h3>
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-base-lighter">
+          <table className="usa-table usa-table--borderless min-w-full my-0">
             <thead className="bg-gray-2">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Field</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Type</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Description</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Field</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Type</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Description</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-base-lighter">
@@ -492,12 +494,12 @@ function TasksTab() {
       <div>
         <h3 className="text-lg font-semibold text-ink mb-2">Task types by step</h3>
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-base-lighter">
+          <table className="usa-table usa-table--borderless min-w-full my-0">
             <thead className="bg-gray-2">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Step</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Task Type</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Role</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Step</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Task Type</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Role</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-base-lighter">
@@ -578,12 +580,12 @@ function DocumentsTab() {
       <div>
         <h3 className="text-lg font-semibold text-ink mb-2">Document fields</h3>
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-base-lighter">
+          <table className="usa-table usa-table--borderless min-w-full my-0">
             <thead className="bg-gray-2">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Field</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Type</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Description</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Field</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Type</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-base-dark uppercase">Description</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-base-lighter">
@@ -628,7 +630,7 @@ function CodeBlock({ code, language = 'text' }: { code: string; language?: strin
     <div className="relative bg-ink rounded-lg overflow-hidden">
       <div className="flex items-center justify-between px-4 py-2 bg-ink border-b border-base-dark">
         <span className="text-xs text-base">{language}</span>
-        <button
+        <button type="button"
           onClick={handleCopy}
           className="text-xs text-base hover:text-white transition-colors"
         >

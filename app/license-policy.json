@@ -86,6 +86,11 @@
       "reason": "optional macOS file watcher used by the development tooling; npm installs it on darwin only, so it is absent on Linux runners; reviewed",
       "reviewed": "2026-10-21",
       "optional": true
+    },
+    "@parcel/watcher": {
+      "reason": "install script (node-gyp-build) loads the prebuilt file-watcher binary for the platform; optional dependency of sass, which compiles the USWDS styles at build time; not part of the running app; reviewed",
+      "reviewed": "2026-12-07",
+      "optional": true
     }
   }
 }

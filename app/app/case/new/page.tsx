@@ -84,22 +84,24 @@ export default function NewCasePage() {
         </ol>
 
         {error && (
-          <div className="mb-4 bg-error-lighter border border-error-dark text-error-dark px-4 py-3 rounded-md text-sm">
-            {error}
+          <div role="alert" className="usa-alert usa-alert--error usa-alert--slim mb-4">
+            <div className="usa-alert__body">
+              <p className="usa-alert__text">{error}</p>
+            </div>
           </div>
         )}
 
         <div className="flex space-x-4">
-          <button
+          <button type="button"
             onClick={handleCreateCase}
             disabled={loading}
-            className="flex-1 bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark disabled:opacity-50"
+            className="usa-button flex-1"
           >
             {loading ? 'Creating...' : 'Start Case'}
           </button>
-          <button
+          <button type="button"
             onClick={() => router.back()}
-            className="px-4 py-2 border border-base-light rounded-md text-ink hover:bg-base-lightest"
+            className="usa-button usa-button--outline"
           >
             Cancel
           </button>

@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // USWDS component styles are compiled from source (app/styles/uswds.scss)
+  sassOptions: {
+    loadPaths: ['./node_modules/@uswds/uswds/packages'],
+  },
   // Allow embedding HedgeDoc in iframes if configured
   async headers() {
     return [

@@ -35,7 +35,7 @@ function Marker({ state, num }: { state: 'done' | 'current' | 'upcoming'; num: n
 }
 
 /**
- * Case side navigation (PIC Design System SideNav): every step is reachable
+ * Case side navigation (USWDS side navigation): every step is reachable
  * at any time; state is shown with a marker and words, not color alone.
  */
 export default function CaseSideNav({ processId, caseTitle, currentStep, active, completed }: CaseSideNavProps) {
@@ -50,14 +50,12 @@ export default function CaseSideNav({ processId, caseTitle, currentStep, active,
         <p className="text-[10px] uppercase tracking-wider">Case</p>
         <p className="font-bold leading-snug">{caseTitle}</p>
       </div>
-      <ul className="py-2">
-        <li>
+      <ul className="usa-sidenav">
+        <li className="usa-sidenav__item">
           <Link
             href={`/case/${processId}`}
             aria-current={active === 'overview' ? 'page' : undefined}
-            className={`block border-l-4 px-4 py-2 ${
-              active === 'overview' ? 'border-primary bg-primary-lighter font-bold text-primary-dark' : 'border-transparent text-ink hover:bg-base-lightest'
-            }`}
+            className={active === 'overview' ? 'usa-current' : undefined}
           >
             Case overview
           </Link>
@@ -65,7 +63,7 @@ export default function CaseSideNav({ processId, caseTitle, currentStep, active,
         {STEP_GROUPS.map((group) => {
           const groupCurrent = !allDone && group.steps.includes(currentStep);
           return (
-            <li key={group.name} className="mt-2">
+            <li key={group.name} className="usa-sidenav__item">
               <p
                 className={`px-4 py-1.5 text-xs font-bold uppercase tracking-wide ${
                   groupCurrent ? 'bg-primary text-white' : 'bg-base-lightest text-ink'
@@ -73,20 +71,16 @@ export default function CaseSideNav({ processId, caseTitle, currentStep, active,
               >
                 {group.name}
               </p>
-              <ul>
+              <ul className="usa-sidenav__sublist">
                 {group.steps.map((step) => {
                   const state = stateOf(step);
                   const isActive = active === step;
                   return (
-                    <li key={step}>
+                    <li key={step} className="usa-sidenav__item">
                       <Link
                         href={`/step/${step}/${processId}`}
                         aria-current={isActive ? 'step' : undefined}
-                        className={`flex items-center gap-3 border-l-4 px-4 py-2 ${
-                          isActive
-                            ? 'border-primary bg-primary-lighter font-bold text-primary-dark'
-                            : 'border-transparent text-ink hover:bg-base-lightest'
-                        }`}
+                        className={`flex items-center gap-3 pl-4 ${isActive ? 'usa-current' : ''}`}
                       >
                         <Marker state={state} num={step} />
                         <span>

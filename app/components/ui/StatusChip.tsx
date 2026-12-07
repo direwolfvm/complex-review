@@ -58,7 +58,7 @@ export default function StatusChip({ status }: { status: string }) {
   const tone = TONE_FOR_STATUS[key] ?? 'neutral';
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 border rounded-sm text-xs font-bold uppercase tracking-wide ${STYLES[tone]}`}
+      className={`usa-tag inline-flex items-center gap-1 border font-bold ${STYLES[tone]}`}
     >
       <ChipIcon tone={tone} />
       {status || 'draft'}

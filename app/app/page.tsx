@@ -69,7 +69,7 @@ export default async function LandingPage() {
                   </p>
                   <Link
                     href="/dashboard"
-                    className="mt-6 block w-full text-center px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-dark transition-colors"
+                    className="usa-button mt-6 w-full"
                   >
                     Go to Dashboard
                   </Link>
@@ -82,7 +82,7 @@ export default async function LandingPage() {
                   </p>
                   <Link
                     href="/login"
-                    className="mt-6 block w-full text-center px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-dark transition-colors"
+                    className="usa-button mt-6 w-full"
                   >
                     Sign In
                   </Link>

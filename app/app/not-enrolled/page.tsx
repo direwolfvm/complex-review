@@ -25,7 +25,7 @@ export default async function NotEnrolledPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-2 py-12 px-4 sm:px-6 lg:px-8">
+    <main id="main-content" className="min-h-screen flex items-center justify-center bg-gray-2 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-6 text-center">
         <h1 className="text-2xl font-bold text-ink">Your account is not enrolled</h1>
         <p className="text-base-dark">
@@ -37,6 +37,6 @@ export default async function NotEnrolledPage() {
         </p>
         <SignOutButton />
       </div>
-    </div>
+    </main>
   );
 }

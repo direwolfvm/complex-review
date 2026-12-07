@@ -1,0 +1,58 @@
+/*
+  USWDS 3.14.0 components, compiled with the ReviewWorks theme.
+
+  Only component packages are loaded. USWDS's utility classes are left out on
+  purpose: several share names with Tailwind utilities (`text-base`, `border`,
+  `bg-primary`) and mean something different.
+
+  Everything sits in the `uswds` cascade layer, which globals.css orders after
+  Tailwind's reset and before Tailwind's utilities. A USWDS component therefore
+  keeps its own styles over the reset, and a Tailwind utility on the same
+  element still wins.
+*/
+@use "sass:meta";
+@use "uswds-core" with (
+  $theme-image-path: "/uswds/img",
+  $theme-show-notifications: false,
+  $theme-show-compile-warnings: false,
+  $theme-font-type-sans: "public-sans",
+  $theme-font-role-heading: "sans",
+  // App identity: Forest (green-cool vivid), as in globals.css.
+  $theme-color-primary-family: "green-cool",
+  $theme-color-primary-lighter: "green-cool-5v",
+  $theme-color-primary-light: "green-cool-30v",
+  $theme-color-primary: "green-cool-70v",
+  $theme-color-primary-vivid: "green-cool-60v",
+  $theme-color-primary-dark: "green-cool-80v",
+  $theme-color-primary-darker: "green-cool-80v",
+  // Links inside body text stay CORE blue.
+  $theme-link-color: "blue-60v"
+);
+
+@layer uswds {
+  @include meta.load-css("usa-layout-grid/src/styles");
+  @include meta.load-css("usa-media-block/src/styles");
+  @include meta.load-css("usa-skipnav/src/styles");
+  @include meta.load-css("usa-banner/src/styles");
+  @include meta.load-css("usa-site-alert/src/styles");
+  @include meta.load-css("usa-alert/src/styles");
+  @include meta.load-css("usa-button/src/styles");
+  @include meta.load-css("usa-table/src/styles");
+  @include meta.load-css("usa-tag/src/styles");
+  @include meta.load-css("usa-link/src/styles");
+  @include meta.load-css("usa-label/src/styles");
+  @include meta.load-css("usa-hint/src/styles");
+  @include meta.load-css("usa-input/src/styles");
+  @include meta.load-css("usa-textarea/src/styles");
+  @include meta.load-css("usa-select/src/styles");
+  @include meta.load-css("usa-form-group/src/styles");
+  @include meta.load-css("usa-error-message/src/styles");
+  @include meta.load-css("usa-button-group/src/styles");
+  @include meta.load-css("usa-accordion/src/styles");
+  @include meta.load-css("usa-sidenav/src/styles");
+
+  /* Tailwind's reset makes every svg a block; the banner's lock sits in a sentence */
+  .usa-banner__lock-image {
+    display: inline;
+  }
+}
