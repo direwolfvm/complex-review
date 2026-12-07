@@ -126,27 +126,12 @@
 }
 
 
-/* RJSF Form Styling */
-.rjsf {
-  @apply space-y-4;
-}
-
-.rjsf .form-group {
-  @apply mb-4;
-}
-
-.rjsf label {
-  @apply block text-base font-bold text-ink mb-1;
-}
-
-.rjsf input[type="text"],
-.rjsf input[type="email"],
-.rjsf input[type="password"],
-.rjsf input[type="number"],
-.rjsf input[type="date"],
-.rjsf textarea,
-.rjsf select {
-  @apply w-full px-3 py-2 border border-base-dark rounded-none text-ink bg-white;
+/* Schema-driven forms (vendor/rjsf-uswds): a nested list or section starts
+   with a legend, and a legend's own top margin does not open a gap above its
+   fieldset, so the wrapper carries the usual form-group spacing. */
+.usa-form .rjsf-field .rjsf-field-array,
+.usa-form .rjsf-field .rjsf-field-object {
+  margin-top: 1.5rem;
 }
 
 /* Ensure all form inputs have readable dark text */
@@ -159,32 +144,5 @@ select {
 input::placeholder,
 textarea::placeholder {
   @apply text-base;
-}
-
-.rjsf textarea {
-  @apply min-h-[100px];
-}
-
-.rjsf .field-description {
-  @apply text-sm text-base-dark mt-1;
-}
-
-.rjsf .text-danger {
-  @apply text-error-dark text-sm mt-1;
-}
-
-/* Required-field message above the field: warning fill, 6px bar, icon and words */
-.field-error-above {
-  @apply flex items-start gap-2 mb-2 px-3 py-2 bg-warning-lighter border-l-[6px] border-warning text-ink text-sm;
-}
-
-.rjsf .has-error input,
-.rjsf .has-error textarea,
-.rjsf .has-error select {
-  @apply border-2 border-error-dark;
-}
-
-.rjsf button[type="submit"] {
-  @apply bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark;
 }
 

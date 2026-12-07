@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Form from '@rjsf/core';
+import { Form } from '@/vendor/rjsf-uswds';
+import '@/vendor/rjsf-uswds/styles.css';
 import validator from '@rjsf/validator-ajv8';
 import StatusChip from '@/components/ui/StatusChip';
 import type { RJSFSchema } from '@rjsf/utils';
@@ -12,7 +13,6 @@ import type { RJSFSchema } from '@rjsf/utils';
 type SchemaProperties = NonNullable<RJSFSchema['properties']>;
 type SchemaProperty = SchemaProperties[string];
 import type { Project, ProcessInstance, DecisionElement } from '@/lib/types/database';
-import { pdsTemplates } from '@/components/forms/rjsfTemplates';
 
 interface Step2FormProps {
   processInstance: ProcessInstance;
@@ -256,7 +256,6 @@ export default function Step2Form({
             uiSchema={uiSchema}
             formData={initialFormData}
             validator={validator}
-            templates={pdsTemplates}
             showErrorList={false}
             onSubmit={handleSubmit}
             disabled={loading || !isCurrentStep}

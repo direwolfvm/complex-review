@@ -3,7 +3,9 @@ import nextTypescript from 'eslint-config-next/typescript';
 
 export default [
   {
-    ignores: ['node_modules/**', '.next/**', 'next-env.d.ts'],
+    // vendor/ holds source snapshots that are linted in their own repository
+    // (see each UPSTREAM.md). They are still typechecked and built here.
+    ignores: ['node_modules/**', '.next/**', 'next-env.d.ts', 'vendor/**'],
   },
   ...nextCoreWebVitals,
   ...nextTypescript,
