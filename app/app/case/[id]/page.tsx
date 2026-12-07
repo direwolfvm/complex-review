@@ -94,11 +94,8 @@ export default async function CaseDetailPage({
         </div>
 
         {/* Hand-off status: who has the case and what happens next */}
-        <div className="mt-6 grid gap-4 border-l-8 border-info bg-info-lighter p-4 sm:grid-cols-[auto_1fr]" role="status">
-          <svg className="h-6 w-6 text-ink" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z" />
-          </svg>
-          <dl className="grid gap-3 sm:grid-cols-3">
+        <div className="usa-alert usa-alert--info mt-6" role="status">
+          <dl className="usa-alert__body grid gap-3 sm:grid-cols-3">
             <div>
               <dt className="text-sm font-bold text-ink">With</dt>
               <dd className="text-ink">{handoff.holder}</dd>

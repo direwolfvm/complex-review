@@ -58,22 +58,20 @@ export default function MarkdownEditor({
     <div className="border border-base-light rounded-lg overflow-hidden">
       {/* Toolbar */}
       <div className="flex items-center justify-between bg-gray-2 border-b border-base-light px-3 py-2">
-        <div className="flex items-center space-x-2">
-          <button
-            type="button"
-            onClick={() => setShowPreview(false)}
-            className={`px-3 py-1 text-sm rounded-sm ${!showPreview ? 'bg-white shadow-sm text-ink' : 'text-base-dark hover:text-ink'}`}
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowPreview(true)}
-            className={`px-3 py-1 text-sm rounded-sm ${showPreview ? 'bg-white shadow-sm text-ink' : 'text-base-dark hover:text-ink'}`}
-          >
-            Preview
-          </button>
-        </div>
+        <ul className="usa-button-group usa-button-group--segmented m-0">
+          {([['Edit', false], ['Preview', true]] as const).map(([label, preview]) => (
+            <li key={label} className="usa-button-group__item">
+              <button
+                type="button"
+                onClick={() => setShowPreview(preview)}
+                aria-pressed={showPreview === preview}
+                className={`usa-button px-3 py-2 text-sm ${showPreview === preview ? '' : 'usa-button--outline bg-white'}`}
+              >
+                {label}
+              </button>
+            </li>
+          ))}
+        </ul>
 
         {!showPreview && (
           <div className="flex items-center space-x-1 text-base-dark">

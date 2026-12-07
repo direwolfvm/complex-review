@@ -234,12 +234,14 @@ function AuthTab() {
         />
       </div>
 
-      <div className="bg-warning-lighter border border-yellow-20v rounded-lg p-4">
-        <p className="text-sm text-ink">
+      <div className="usa-alert usa-alert--warning usa-alert--slim">
+        <div className="usa-alert__body">
+          <p className="usa-alert__text">
           <strong>Important:</strong> Save the <code className="bg-warning-lighter px-1 rounded-sm">access_token</code> and{' '}
           <code className="bg-warning-lighter px-1 rounded-sm">user.id</code> for subsequent API requests.
           The user must have the appropriate role assigned in <code className="bg-warning-lighter px-1 rounded-sm">user_assignments</code>.
         </p>
+        </div>
       </div>
     </div>
   );

@@ -188,27 +188,3 @@ textarea::placeholder {
   @apply bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark;
 }
 
-/* Status badges */
-.badge {
-  @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
-}
-
-.badge-todo {
-  @apply bg-base-lightest text-ink;
-}
-
-.badge-in-progress {
-  @apply bg-warning-lighter text-ink;
-}
-
-.badge-done {
-  @apply bg-primary-lighter text-primary-dark;
-}
-
-.badge-approved {
-  @apply bg-primary-lighter text-primary-dark;
-}
-
-.badge-rejected {
-  @apply bg-error-lighter text-error-dark;
-}

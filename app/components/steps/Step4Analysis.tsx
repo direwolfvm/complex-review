@@ -170,16 +170,11 @@ export default function Step4Analysis({
     <div className="max-w-7xl mx-auto">
       {/* Revision notice */}
       {isRevision && (
-        <div className="mb-4 bg-warning-lighter border border-yellow-20v text-ink px-4 py-3 rounded-md">
-          <div className="flex items-center">
-            <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            <span className="font-medium">Revisions Requested</span>
+        <div className="usa-alert usa-alert--warning mt-0 mb-4">
+          <div className="usa-alert__body">
+            <h2 className="usa-alert__heading">Revisions Requested</h2>
+            {revisionComments && <p className="usa-alert__text">{revisionComments}</p>}
           </div>
-          {revisionComments && (
-            <p className="mt-2 text-sm">{revisionComments}</p>
-          )}
         </div>
       )}
 
@@ -226,7 +221,8 @@ export default function Step4Analysis({
               <div className="flex items-center space-x-2">
                 <button type="button"
                   onClick={() => setShowDraft(!showDraft)}
-                  className={`px-3 py-1 rounded-sm text-sm ${showDraft ? 'bg-gray-10 text-ink' : 'bg-base-lightest text-base-dark'}`}
+                  aria-expanded={showDraft}
+                  className="usa-button usa-button--outline mr-0 w-auto px-3 py-2 text-sm"
                 >
                   {showDraft ? 'Hide' : 'Show'} Applicant Draft
                 </button>

@@ -1,21 +1,34 @@
+'use client';
+
+import { useState } from 'react';
 import type { Project, Document, DocumentWorkflowMeta } from '@/lib/types/database';
 import { stepName } from '@/lib/workflow/stepNames';
 
 /**
- * Review and Submit (PIC Design System Accordion): one expandable section per
- * step, in side-navigation order, each holding that step's full content.
+ * Review and Submit (USWDS accordion, bordered, multiselectable): one
+ * expandable section per step, in side-navigation order, each holding that
+ * step's full content.
  */
 function Section({ step, children, defaultOpen = false }: { step: number; children: React.ReactNode; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const id = `review-step-${step}`;
   return (
-    <details open={defaultOpen} className="group border border-base-lighter">
-      <summary className="flex cursor-pointer list-none items-center justify-between bg-base-lightest px-4 py-3 font-bold text-ink">
-        <span>{stepName(step)}</span>
-        <svg className="h-5 w-5 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z" />
-        </svg>
-      </summary>
-      <div className="bg-white px-4 py-4">{children}</div>
-    </details>
+    <>
+      <h3 className="usa-accordion__heading">
+        <button
+          type="button"
+          className="usa-accordion__button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {stepName(step)}
+        </button>
+      </h3>
+      <div id={id} className="usa-accordion__content" hidden={!open}>
+        {children}
+      </div>
+    </>
   );
 }
 
@@ -44,7 +57,7 @@ export default function ReviewAccordion({ project, documents }: { project: Proje
       <h2 id="review-heading" className="mb-3 text-lg font-bold text-ink">
         Review the case
       </h2>
-      <div className="space-y-2">
+      <div className="usa-accordion usa-accordion--bordered usa-accordion--multiselectable">
         <Section step={2}>
           <dl className="grid gap-4 sm:grid-cols-2">
             {fields.map(([label, value]) => (

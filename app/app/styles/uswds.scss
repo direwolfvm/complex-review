@@ -47,6 +47,9 @@
   @include meta.load-css("usa-select/src/styles");
   @include meta.load-css("usa-form-group/src/styles");
   @include meta.load-css("usa-error-message/src/styles");
+  @include meta.load-css("usa-button-group/src/styles");
+  @include meta.load-css("usa-accordion/src/styles");
+  @include meta.load-css("usa-sidenav/src/styles");
 
   /* Tailwind's reset makes every svg a block; the banner's lock sits in a sentence */
   .usa-banner__lock-image {

@@ -84,7 +84,7 @@ export default async function DashboardPage() {
               {roleIds.map((roleId) => (
                 <span
                   key={roleId}
-                  className="inline-flex items-center px-2 py-0.5 rounded-sm border border-primary-light text-xs font-bold uppercase tracking-wide bg-primary-lighter text-primary-dark"
+                  className="usa-tag border border-primary-light bg-primary-lighter font-bold text-primary-dark"
                 >
                   {getRoleName(roleId as number)}
                 </span>
