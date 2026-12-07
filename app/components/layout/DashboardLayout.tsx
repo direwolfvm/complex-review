@@ -113,7 +113,6 @@ export default function DashboardLayout({ children, user, tenantId }: DashboardL
 
   return (
     <div className="min-h-screen bg-gray-2">
-      <a href="#main-content" className="skip-link">Skip to main content</a>
       {/* Cache Error Banner */}
       {clientError && (
         <div className="bg-warning-lighter border-b border-yellow-20v px-4 py-3">
@@ -126,7 +125,7 @@ export default function DashboardLayout({ children, user, tenantId }: DashboardL
                 There may be a connection issue. If you experience problems, please clear your browser cache.
               </span>
             </div>
-            <button
+            <button type="button"
               onClick={handleClearCache}
               className="ml-4 px-3 py-1 text-xs font-medium text-ink bg-warning-lighter rounded-sm hover:bg-warning"
             >
@@ -231,9 +230,9 @@ export default function DashboardLayout({ children, user, tenantId }: DashboardL
                                   {new Date(notification.created_at).toLocaleString()}
                                 </p>
                               </div>
-                              <button
+                              <button type="button"
                                 onClick={() => markAsRead(notification.id)}
-                                className="ml-2 text-xs text-primary hover:text-primary-dark"
+                                className="usa-button usa-button--unstyled ml-2 text-xs"
                               >
                                 Mark read
                               </button>

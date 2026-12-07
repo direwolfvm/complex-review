@@ -119,7 +119,7 @@ export default async function CaseDetailPage({
           <div className="mt-6">
             <Link
               href={`/step/${currentStep}/${id}`}
-              className="inline-flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-md hover:bg-primary-dark"
+              className="usa-button"
             >
               Continue to {stepName(currentStep)}
               <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

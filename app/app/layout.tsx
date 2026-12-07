@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./styles/uswds.scss";
+import GovernmentBanner from "@/components/layout/GovernmentBanner";
 
 export const metadata: Metadata = {
   title: "Review Works",
@@ -33,6 +35,10 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-gray-2">
+        <a className="usa-skipnav" href="#main-content">
+          Skip to main content
+        </a>
+        <GovernmentBanner />
         {children}
       </body>
     </html>

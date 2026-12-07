@@ -129,6 +129,7 @@ export default function MarkdownEditor({
         />
       ) : (
         <textarea
+          aria-label="Markdown source"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}

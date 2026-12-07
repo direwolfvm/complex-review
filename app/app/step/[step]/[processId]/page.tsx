@@ -85,13 +85,13 @@ export default async function StepPage({
             <div className="mt-6 space-x-4">
               <Link
                 href={`/case/${processId}`}
-                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary hover:bg-primary-dark"
+                className="usa-button"
               >
                 View Case Details
               </Link>
               <Link
                 href="/dashboard"
-                className="inline-flex items-center px-4 py-2 border border-base-light text-sm font-medium rounded-md text-ink bg-white hover:bg-base-lightest"
+                className="usa-button usa-button--outline"
               >
                 Back to Dashboard
               </Link>

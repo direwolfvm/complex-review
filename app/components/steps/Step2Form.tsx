@@ -229,8 +229,10 @@ export default function Step2Form({
         </div>
 
         {error && (
-          <div role="alert" className="mb-4 bg-error-lighter border-l-[6px] border-error-dark text-ink px-4 py-3 text-sm">
-            {error}
+          <div role="alert" className="usa-alert usa-alert--error usa-alert--slim mb-4">
+            <div className="usa-alert__body">
+              <p className="usa-alert__text">{error}</p>
+            </div>
           </div>
         )}
 
@@ -240,9 +242,9 @@ export default function Step2Form({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <p className="mt-4 text-base-dark">This step has been completed.</p>
-            <button
+            <button type="button"
               onClick={() => router.push(`/step/3/${processInstance.id}`)}
-              className="mt-4 text-primary hover:text-primary-dark"
+              className="usa-button usa-button--unstyled mt-4"
             >
               Continue to Applicant document
             </button>
@@ -263,14 +265,14 @@ export default function Step2Form({
               <button
                 type="button"
                 onClick={() => router.push(`/case/${processInstance.id}`)}
-                className="px-4 py-2 border-2 border-ink bg-white text-ink font-bold rounded-md hover:bg-base-lightest"
+                className="usa-button usa-button--outline"
               >
                 &larr; Back to case
               </button>
               <button
                 type="submit"
                 disabled={loading || !isCurrentStep}
-                className="bg-primary text-white font-bold px-4 py-2 rounded-md hover:bg-primary-dark disabled:bg-base-light disabled:text-ink"
+                className="usa-button"
               >
                 {loading ? 'Saving...' : 'Save and Continue \u2192'}
               </button>

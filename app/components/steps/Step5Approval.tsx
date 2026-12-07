@@ -80,8 +80,10 @@ export default function Step5Approval({
         </div>
 
         {error && (
-          <div role="alert" className="mb-4 bg-error-lighter border-l-[6px] border-error-dark text-ink px-4 py-3 text-sm">
-            {error}
+          <div role="alert" className="usa-alert usa-alert--error usa-alert--slim mb-4">
+            <div className="usa-alert__body">
+              <p className="usa-alert__text">{error}</p>
+            </div>
           </div>
         )}
 
@@ -92,9 +94,9 @@ export default function Step5Approval({
             </svg>
             <p className="mt-4 text-lg font-medium text-ink">Case approved</p>
             <p className="mt-2 text-base-dark">This case has been approved and is now complete.</p>
-            <button
+            <button type="button"
               onClick={() => router.push(`/case/${processInstance.id}`)}
-              className="mt-4 text-primary hover:text-primary-dark"
+              className="usa-button usa-button--unstyled mt-4"
             >
               View case
             </button>
@@ -118,32 +120,32 @@ export default function Step5Approval({
                 onChange={(e) => setComments(e.target.value)}
                 rows={4}
                 disabled={!isCurrentStep}
-                className="w-full px-3 py-2 border border-base-dark rounded-none disabled:bg-base-lightest"
+                className="usa-textarea max-w-none"
                 placeholder="Add any comments or feedback..."
               />
             </div>
 
             {/* Actions */}
             <div className="flex justify-between items-center">
-              <button
+              <button type="button"
                 onClick={() => router.push(`/case/${processInstance.id}`)}
-                className="px-4 py-2 border-2 border-ink bg-white text-ink font-bold rounded-md hover:bg-base-lightest"
+                className="usa-button usa-button--outline"
               >
                 &larr; Back to case
               </button>
 
               <div className="flex space-x-4">
-                <button
+                <button type="button"
                   onClick={handleRequestChanges}
                   disabled={loading || !isCurrentStep}
-                  className="px-4 py-2 border-2 border-ink text-ink font-bold rounded-md bg-white hover:bg-base-lightest disabled:opacity-50"
+                  className="usa-button usa-button--outline"
                 >
                   {loading ? 'Processing...' : 'Request changes'}
                 </button>
-                <button
+                <button type="button"
                   onClick={handleApprove}
                   disabled={loading || !isCurrentStep}
-                  className="px-6 py-2 bg-success-dark text-white font-bold rounded-md hover:bg-primary-dark disabled:bg-base-light disabled:text-ink"
+                  className="usa-button bg-success-dark hover:bg-primary-dark"
                 >
                   {loading ? 'Processing...' : 'Approve'}
                 </button>

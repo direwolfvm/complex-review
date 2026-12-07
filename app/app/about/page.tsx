@@ -167,13 +167,13 @@ export default async function AboutPage() {
           <div className="mt-6 flex justify-center space-x-4">
             <Link
               href="/login"
-              className="px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-dark transition-colors"
+              className="usa-button"
             >
               Sign In
             </Link>
             <Link
               href="/developers"
-              className="px-6 py-3 border border-primary text-primary font-semibold rounded-lg hover:bg-primary-lighter transition-colors"
+              className="usa-button usa-button--outline"
             >
               Developer Resources
             </Link>

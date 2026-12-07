@@ -199,8 +199,10 @@ export default function Step4Analysis({
         </div>
 
         {error && (
-          <div role="alert" className="mb-4 bg-error-lighter border-l-[6px] border-error-dark text-ink px-4 py-3 text-sm">
-            {error}
+          <div role="alert" className="usa-alert usa-alert--error usa-alert--slim mb-4">
+            <div className="usa-alert__body">
+              <p className="usa-alert__text">{error}</p>
+            </div>
           </div>
         )}
 
@@ -210,9 +212,9 @@ export default function Step4Analysis({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <p className="mt-4 text-base-dark">This step has been completed.</p>
-            <button
+            <button type="button"
               onClick={() => router.push(`/case/${processInstance.id}`)}
-              className="mt-4 text-primary hover:text-primary-dark"
+              className="usa-button usa-button--unstyled mt-4"
             >
               View Case
             </button>
@@ -222,7 +224,7 @@ export default function Step4Analysis({
             {/* Side by side view toggle */}
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center space-x-2">
-                <button
+                <button type="button"
                   onClick={() => setShowDraft(!showDraft)}
                   className={`px-3 py-1 rounded-sm text-sm ${showDraft ? 'bg-gray-10 text-ink' : 'bg-base-lightest text-base-dark'}`}
                 >
@@ -291,25 +293,25 @@ export default function Step4Analysis({
 
             {/* Actions */}
             <div className="mt-6 flex justify-between items-center">
-              <button
+              <button type="button"
                 onClick={handleSave}
                 disabled={saving || !isCurrentStep || !!hedgedocBaseUrl}
-                className="px-4 py-2 text-ink border border-base-light rounded-md hover:bg-base-lightest disabled:opacity-50"
+                className="usa-button usa-button--outline"
               >
                 {hedgedocBaseUrl ? 'Auto-saved in HedgeDoc' : saving ? 'Saving...' : 'Save Draft'}
               </button>
 
               <div className="flex space-x-4">
-                <button
+                <button type="button"
                   onClick={() => router.push(`/case/${processInstance.id}`)}
-                  className="px-4 py-2 border-2 border-ink bg-white text-ink font-bold rounded-md hover:bg-base-lightest"
+                  className="usa-button usa-button--outline"
                 >
                   &larr; Back to case
                 </button>
-                <button
+                <button type="button"
                   onClick={handleComplete}
                   disabled={loading || !isCurrentStep || (!hedgedocBaseUrl && !content.trim())}
-                  className="px-6 py-2 bg-primary text-white rounded-md hover:bg-primary-dark disabled:opacity-50"
+                  className="usa-button"
                 >
                   {loading ? 'Submitting...' : 'Submit for Approval'}
                 </button>
