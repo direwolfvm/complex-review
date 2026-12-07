@@ -45,7 +45,16 @@
   @include meta.load-css("usa-input/src/styles");
   @include meta.load-css("usa-textarea/src/styles");
   @include meta.load-css("usa-select/src/styles");
+  @include meta.load-css("usa-form/src/styles");
   @include meta.load-css("usa-form-group/src/styles");
+  @include meta.load-css("usa-fieldset/src/styles");
+  @include meta.load-css("usa-legend/src/styles");
+  @include meta.load-css("usa-checkbox/src/styles");
+  @include meta.load-css("usa-radio/src/styles");
+  @include meta.load-css("usa-input-prefix-suffix/src/styles");
+  /* usa-input-mask is left out: no form here uses a masked input, and the
+     package pulls in the Roboto Mono font files. */
+  @include meta.load-css("usa-list/src/styles");
   @include meta.load-css("usa-error-message/src/styles");
   @include meta.load-css("usa-button-group/src/styles");
   @include meta.load-css("usa-accordion/src/styles");
