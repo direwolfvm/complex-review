@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DocumentEditor } from '@onlyoffice/document-editor-react';
+import { sessionAfterDisconnect, sessionKey } from '@/lib/onlyoffice/editorSession';
 
 interface LostSession {
   at: string;
@@ -39,25 +40,44 @@ export default function OnlyOfficeEditor({ documentId, label, height = 720 }: On
   const [error, setError] = useState<string | null>(null);
   // Remounts the editor when a new configuration replaces an outdated one.
   const [generation, setGeneration] = useState(0);
+  // The session key of the configuration on screen, to tell a new session from the same one.
+  const shownKey = useRef<string | null>(null);
+
+  const request = useCallback(async (): Promise<EditorSession> => {
+    const response = await fetch(`/api/documents/${documentId}/editor`, { method: 'POST' });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(body?.error || 'The document could not be opened');
+    }
+    return body as EditorSession;
+  }, [documentId]);
+
+  const show = useCallback((next: EditorSession) => {
+    // Only a recent restart is worth telling someone about.
+    const recent = next.lostSession && Date.now() - Date.parse(next.lostSession.at) < DAY;
+    shownKey.current = sessionKey(next);
+    setSession({ ...next, lostSession: recent ? next.lostSession : null });
+    setGeneration((value) => value + 1);
+  }, []);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const response = await fetch(`/api/documents/${documentId}/editor`, { method: 'POST' });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(body?.error || 'The document could not be opened');
-      }
-      const next = body as EditorSession;
-      // Only a recent restart is worth telling someone about.
-      const recent = next.lostSession && Date.now() - Date.parse(next.lostSession.at) < DAY;
-      setSession({ ...next, lostSession: recent ? next.lostSession : null });
-      setGeneration((value) => value + 1);
+      show(await request());
     } catch (err) {
+      shownKey.current = null;
       setSession(null);
       setError(err instanceof Error ? err.message : 'The document could not be opened');
     }
-  }, [documentId]);
+  }, [request, show]);
+
+  // The editor lost its connection. If the server ended the session (the step was
+  // submitted), show the new one, with whatever this person may do now; if the
+  // network only blinked, leave the editor alone and let it reconnect.
+  const onDisconnected = useCallback(async () => {
+    const next = await sessionAfterDisconnect(request, shownKey.current);
+    if (next) show(next);
+  }, [request, show]);
 
   useEffect(() => {
     void load();
@@ -131,9 +151,14 @@ export default function OnlyOfficeEditor({ documentId, label, height = 720 }: On
           config={session.config}
           height="100%"
           width="100%"
-          // The server ended or replaced this editing session (for example on
-          // submission), so ask it for the current one instead of showing a stale copy.
+          // This configuration is out of date (the session it names has been
+          // replaced), so ask for the current one instead of showing a stale copy.
           events_onRequestRefreshFile={() => void load()}
+          // Ending a session (on submission) does not fire the event above: the open
+          // editor is only told that it is disconnected, and locks.
+          events_onInfo={(event: { data?: { connection?: string } }) => {
+            if (event?.data?.connection === 'disconnected') void onDisconnected();
+          }}
           events_onError={(event: { data?: { errorDescription?: string } }) =>
             console.warn('ONLYOFFICE editor error:', event?.data)
           }
