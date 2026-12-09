@@ -1,3 +1,4 @@
+import type { OnlyOfficeMeta } from '@/lib/onlyoffice/documents';
 /**
  * Database types for the Review Works application
  * Adapted to use the existing PIC schema
@@ -435,12 +436,16 @@ export interface CaseEventWorkflowMeta {
 }
 
 export interface DocumentWorkflowMeta {
-  hedgedoc_note_id?: string;
-  hedgedoc_url?: string;
+  /**
+   * Starting content only: the step template on a new row, or what a document held
+   * before the move to ONLYOFFICE. It is converted into the first .docx revision and
+   * then removed, so a row normally has `onlyoffice` and no `markdown_content`.
+   */
   markdown_content?: string;
+  /** Head revision, editing session and submitted revision of the .docx. */
+  onlyoffice?: OnlyOfficeMeta;
   document_role?: 'draft' | 'analysis';
   created_by_user_id?: string;
-  last_edited_by_user_id?: string;
 }
 
 // Extended types with relations

@@ -1,6 +1,5 @@
 import { SupabaseClient } from '@supabase/supabase-js';
 import { findDecisionElementForStep } from '@/lib/workflow/decision-element';
-import { createNote, isHedgeDocConfigured } from '@/lib/hedgedoc/client';
 import type {
   Project,
   CaseEvent,
@@ -10,11 +9,40 @@ import type {
   DocumentWorkflowMeta,
 } from '@/lib/types/database';
 
+/**
+ * What the workflow needs from document storage. The ONLYOFFICE-backed service
+ * satisfies it; tests pass a fake.
+ */
+export interface DocumentWorkflow {
+  /** Turn the Markdown a new row starts with into its first .docx revision. */
+  seed(tenantId: string, documentId: number): Promise<void>;
+  /** Save anything in flight and freeze the revision being submitted. */
+  submit(tenantId: string, documentId: number, userId: string): Promise<{ seq: number; sha256: string }>;
+}
+
+export class DocumentsUnavailableError extends Error {}
+
 export interface SubmitProjectInformationInput {
   tenantId: string;
   userId: string;
   processInstanceId: number;
   formData: Record<string, unknown>;
+  /** Null when ONLYOFFICE is not configured; the draft is then converted on first open. */
+  documents?: DocumentWorkflow | null;
+}
+
+/**
+ * Create a document's first revision straight away. If that fails the step still
+ * stands: the Markdown stays on the row and is converted the first time someone opens
+ * the document.
+ */
+async function seedDocument(documents: DocumentWorkflow | null | undefined, tenantId: string, documentId: number) {
+  if (!documents) return;
+  try {
+    await documents.seed(tenantId, documentId);
+  } catch (err) {
+    console.error(`Could not create the first revision of document ${documentId}; it will be created on first open:`, err);
+  }
 }
 
 function draftContent(formData: Record<string, unknown>): string {
@@ -66,7 +94,7 @@ async function openTaskForStep(
 export async function submitProjectInformation(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: SupabaseClient<any>,
-  { tenantId, userId, processInstanceId, formData }: SubmitProjectInformationInput
+  { tenantId, userId, processInstanceId, formData, documents = null }: SubmitProjectInformationInput
 ): Promise<{ processInstanceId: number; nextStep: number }> {
   const { data: processInstance, error: processError } = await supabase
     .from('process_instance')
@@ -157,11 +185,11 @@ export async function submitProjectInformation(
     } as unknown as Record<string, unknown>,
   });
 
-  const markdown = draftContent(formData);
+  // The template starts life as Markdown on the row and becomes revision 1 of the .docx.
   const docMeta: DocumentWorkflowMeta = {
     document_role: 'draft',
     created_by_user_id: userId,
-    markdown_content: markdown,
+    markdown_content: draftContent(formData),
   };
 
   const { data: draft } = await supabase
@@ -178,23 +206,7 @@ export async function submitProjectInformation(
     .select()
     .single();
 
-  // HedgeDoc is optional; a failure to mint a note must not lose the submission.
-  if (draft && isHedgeDocConfigured()) {
-    try {
-      const note = await createNote(draft.title || 'Applicant Draft Document', markdown);
-      if (note) {
-        await supabase
-          .from('document')
-          .update({
-            other: { ...docMeta, hedgedoc_note_id: note.noteId, hedgedoc_url: note.url },
-          })
-          .eq('id', draft.id)
-          .eq('tenant_id', tenantId);
-      }
-    } catch (err) {
-      console.error('HedgeDoc note creation failed; continuing with the internal editor:', err);
-    }
-  }
+  if (draft) await seedDocument(documents, tenantId, draft.id as number);
 
   return { processInstanceId, nextStep: 3 };
 }
@@ -272,7 +284,8 @@ export interface SubmitDocumentStepInput {
   userId: string;
   processInstanceId: number;
   step: number;
-  content: string;
+  /** Null when ONLYOFFICE is not configured, in which case a document cannot be submitted. */
+  documents: DocumentWorkflow | null;
 }
 
 /**
@@ -289,7 +302,7 @@ export interface SubmitDocumentStepInput {
 export async function submitDocumentStep(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: SupabaseClient<any>,
-  { tenantId, userId, processInstanceId, step, content }: SubmitDocumentStepInput
+  { tenantId, userId, processInstanceId, step, documents: documentService }: SubmitDocumentStepInput
 ): Promise<{ processInstanceId: number; nextStep: number; assignedTo: string }> {
   const shape = DOCUMENT_STEPS[step];
   if (!shape) {
@@ -321,18 +334,19 @@ export async function submitDocumentStep(
     return meta.document_role === shape.documentRole;
   });
 
+  // Freeze the document before anything else is written, so a save that is still in
+  // flight stops the submission cleanly instead of leaving the case half advanced.
+  // The document service owns `other` on this row; only `status` is touched here.
+  let submitted: { seq: number; sha256: string } | null = null;
   if (document) {
-    const docMeta = (document.other as DocumentWorkflowMeta) || {};
-    // When HedgeDoc is the editor, the note is the source of truth and the stored
-    // markdown is synced separately; otherwise the editor's content is authoritative.
-    const markdown = isHedgeDocConfigured() ? docMeta.markdown_content : content;
+    if (!documentService) {
+      throw new DocumentsUnavailableError('Document editing is not configured, so this document cannot be submitted');
+    }
+    submitted = await documentService.submit(tenantId, document.id as number, userId);
 
     await supabase
       .from('document')
-      .update({
-        status: 'submitted',
-        other: { ...docMeta, markdown_content: markdown, last_edited_by_user_id: userId },
-      })
+      .update({ status: 'submitted' })
       .eq('id', document.id)
       .eq('tenant_id', tenantId);
   }
@@ -345,7 +359,13 @@ export async function submitDocumentStep(
     project: project.id,
     result: 'completed',
     result_bool: true,
-    evaluation_data: { document_id: document?.id ?? null, submitted_at: new Date().toISOString() },
+    // Which revision was submitted, and its hash, so the record can be checked later.
+    evaluation_data: {
+      document_id: document?.id ?? null,
+      revision: submitted?.seq ?? null,
+      sha256: submitted?.sha256 ?? null,
+      submitted_at: new Date().toISOString(),
+    },
   });
 
   const task = await openTaskForStep(supabase, tenantId, processInstanceId, step);
@@ -431,16 +451,22 @@ export async function submitDocumentStep(
       markdown_content: analysisContent(project.title || ''),
     };
 
-    await supabase.from('document').insert({
-      tenant_id: tenantId,
-      parent_process_id: processInstanceId,
-      title: 'Environmental Analysis',
-      document_type: 'analysis',
-      status: 'draft',
-      related_document_id: document?.id ?? null,
-      prepared_by: assignee,
-      other: analysisMeta as unknown as Record<string, unknown>,
-    });
+    const { data: analysis } = await supabase
+      .from('document')
+      .insert({
+        tenant_id: tenantId,
+        parent_process_id: processInstanceId,
+        title: 'Environmental Analysis',
+        document_type: 'analysis',
+        status: 'draft',
+        related_document_id: document?.id ?? null,
+        prepared_by: assignee,
+        other: analysisMeta as unknown as Record<string, unknown>,
+      })
+      .select()
+      .single();
+
+    if (analysis) await seedDocument(documentService, tenantId, analysis.id as number);
   }
 
   if (assignee) {

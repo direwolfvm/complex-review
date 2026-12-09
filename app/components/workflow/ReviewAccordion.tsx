@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import OnlyOfficeEditor from '@/components/editor/OnlyOfficeEditor';
 import type { Project, Document, DocumentWorkflowMeta } from '@/lib/types/database';
 import { stepName } from '@/lib/workflow/stepNames';
 
@@ -9,7 +10,15 @@ import { stepName } from '@/lib/workflow/stepNames';
  * expandable section per step, in side-navigation order, each holding that
  * step's full content.
  */
-function Section({ step, children, defaultOpen = false }: { step: number; children: React.ReactNode; defaultOpen?: boolean }) {
+function Section({
+  step,
+  children,
+  defaultOpen = false,
+}: {
+  step: number;
+  children: React.ReactNode | ((open: boolean) => React.ReactNode);
+  defaultOpen?: boolean;
+}) {
   const [open, setOpen] = useState(defaultOpen);
   const id = `review-step-${step}`;
   return (
@@ -26,20 +35,20 @@ function Section({ step, children, defaultOpen = false }: { step: number; childr
         </button>
       </h3>
       <div id={id} className="usa-accordion__content" hidden={!open}>
-        {children}
+        {typeof children === 'function' ? children(open) : children}
       </div>
     </>
   );
 }
 
-function DocBody({ doc }: { doc: Document | null }) {
-  const meta = doc?.other as DocumentWorkflowMeta | undefined;
+/**
+ * The editor is mounted only while its section is open: a collapsed section should not
+ * hold a connection to the Document Server.
+ */
+function DocBody({ doc, label, open }: { doc: Document | null; label: string; open: boolean }) {
   if (!doc) return <p className="text-base-dark">Not submitted yet.</p>;
-  return (
-    <pre className="max-h-96 overflow-y-auto whitespace-pre-wrap font-sans text-sm text-ink">
-      {meta?.markdown_content || 'No content available.'}
-    </pre>
-  );
+  if (!open) return null;
+  return <OnlyOfficeEditor documentId={doc.id} label={label} height={560} />;
 }
 
 export default function ReviewAccordion({ project, documents }: { project: Project; documents: Document[] }) {
@@ -69,10 +78,10 @@ export default function ReviewAccordion({ project, documents }: { project: Proje
           </dl>
         </Section>
         <Section step={3}>
-          <DocBody doc={byRole('draft')} />
+          {(open) => <DocBody doc={byRole('draft')} label="Applicant document" open={open} />}
         </Section>
         <Section step={4} defaultOpen>
-          <DocBody doc={byRole('analysis')} />
+          {(open) => <DocBody doc={byRole('analysis')} label="Environmental analysis" open={open} />}
         </Section>
       </div>
     </section>

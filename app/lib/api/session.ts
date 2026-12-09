@@ -6,6 +6,8 @@ import { canUserAccessStep } from '@/lib/workflow/engine';
 
 export interface ApiSession {
   userId: string;
+  /** Name shown to other people, for example on tracked changes in a shared document. */
+  displayName: string;
   tenantId: string;
   role: string | null;
   /** Privileged client. Every write in a route handler goes through this. */
@@ -52,6 +54,7 @@ export async function requireSession(): Promise<ApiSession> {
 
   return {
     userId: user.id,
+    displayName: (user.user_metadata?.full_name as string | undefined) || user.email || 'Review Works user',
     tenantId: context.tenantId,
     role: context.role,
     db: createSecretClient(),

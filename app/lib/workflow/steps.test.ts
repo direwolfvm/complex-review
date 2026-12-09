@@ -1,12 +1,28 @@
-import { describe, it, expect, vi } from 'vitest';
-import { submitProjectInformation, submitDocumentStep } from '@/lib/workflow/steps';
+import { describe, it, expect } from 'vitest';
+import {
+  submitProjectInformation,
+  submitDocumentStep,
+  DocumentsUnavailableError,
+  type DocumentWorkflow,
+} from '@/lib/workflow/steps';
 import { createMockSupabase, type RecordedCall, type MockResult } from '@/lib/test/supabase-mock';
 
-// HedgeDoc is optional and off in tests unless a case explicitly turns it on.
-vi.mock('@/lib/hedgedoc/client', () => ({
-  isHedgeDocConfigured: () => false,
-  createNote: vi.fn(),
-}));
+/** Stands in for the ONLYOFFICE-backed document service and records what it was asked. */
+function fakeDocuments(overrides: Partial<DocumentWorkflow> = {}) {
+  const seeded: number[] = [];
+  const submitted: number[] = [];
+  const documents: DocumentWorkflow = {
+    seed: async (_tenant, documentId) => {
+      seeded.push(documentId);
+    },
+    submit: async (_tenant, documentId) => {
+      submitted.push(documentId);
+      return { seq: 7, sha256: 'abc123' };
+    },
+    ...overrides,
+  };
+  return { documents, seeded, submitted };
+}
 
 const TENANT = 'f73ba828-b1d3-4357-986e-0094877a0188';
 const APPLICANT = 'applicant-user-id';
@@ -103,6 +119,32 @@ describe('submitProjectInformation', () => {
     expect(String(meta.markdown_content)).toContain(FORM.title);
   });
 
+  it('turns the draft template into the first revision straight away', async () => {
+    const { client } = createMockSupabase(responder);
+    const fake = fakeDocuments();
+
+    await submitProjectInformation(client, {
+      tenantId: TENANT, userId: APPLICANT, processInstanceId: 34, formData: FORM, documents: fake.documents,
+    });
+
+    expect(fake.seeded).toEqual([90]);
+  });
+
+  it('still completes the step when the first revision cannot be created yet', async () => {
+    const { client } = createMockSupabase(responder);
+    const { documents } = fakeDocuments({
+      seed: async () => {
+        throw new Error('storage unavailable');
+      },
+    });
+
+    const result = await submitProjectInformation(client, {
+      tenantId: TENANT, userId: APPLICANT, processInstanceId: 34, formData: FORM, documents,
+    });
+
+    expect(result.nextStep).toBe(3);
+  });
+
   it('closes the step 2 task', async () => {
     const { client, calls } = createMockSupabase(responder);
 
@@ -195,7 +237,7 @@ describe('submitDocumentStep', () => {
     const { client } = createMockSupabase(docResponder({ step: 3 }));
 
     const result = await submitDocumentStep(client, {
-      tenantId: TENANT, userId: APPLICANT2, processInstanceId: 34, step: 3, content: 'body',
+      tenantId: TENANT, userId: APPLICANT2, processInstanceId: 34, step: 3, documents: fakeDocuments().documents,
     });
 
     expect(result.assignedTo).toBe(ANALYST);
@@ -215,7 +257,7 @@ describe('submitDocumentStep', () => {
     );
 
     const result = await submitDocumentStep(client, {
-      tenantId: TENANT, userId: ANALYST, processInstanceId: 34, step: 4, content: 'analysis',
+      tenantId: TENANT, userId: ANALYST, processInstanceId: 34, step: 4, documents: fakeDocuments().documents,
     });
 
     expect(result.assignedTo).toBe(APPROVER);
@@ -224,13 +266,68 @@ describe('submitDocumentStep', () => {
   it('submits the draft on step 3 and the analysis on step 4', async () => {
     for (const [step, expectedId] of [[3, 10], [4, 11]] as const) {
       const { client, calls } = createMockSupabase(docResponder({ step }));
+      const fake = fakeDocuments();
       await submitDocumentStep(client, {
-        tenantId: TENANT, userId: ANALYST, processInstanceId: 34, step, content: 'body',
+        tenantId: TENANT, userId: ANALYST, processInstanceId: 34, step, documents: fake.documents,
       });
+      expect(fake.submitted).toEqual([expectedId]);
       const update = calls.find((c) => c.table === 'document' && c.op === 'update');
       expect(update?.filters.id).toBe(expectedId);
-      expect((update?.payload as Record<string, unknown>).status).toBe('submitted');
+      // The document service owns `other`; the workflow only marks the row submitted.
+      expect(update?.payload).toEqual({ status: 'submitted' });
     }
+  });
+
+  it('records which revision was submitted, and its hash', async () => {
+    const { client, calls } = createMockSupabase(docResponder({ step: 3 }));
+
+    await submitDocumentStep(client, {
+      tenantId: TENANT, userId: APPLICANT2, processInstanceId: 34, step: 3, documents: fakeDocuments().documents,
+    });
+
+    const payload = inserts(calls, 'process_decision_payload')[0].payload as Record<string, unknown>;
+    expect(payload.evaluation_data).toMatchObject({ document_id: 10, revision: 7, sha256: 'abc123' });
+  });
+
+  // A save still on its way must stop the submission before anything is written;
+  // otherwise the case would advance with an older revision frozen as "submitted".
+  it('changes nothing when the document cannot be frozen', async () => {
+    const { client, calls } = createMockSupabase(docResponder({ step: 3 }));
+    const { documents } = fakeDocuments({
+      submit: async () => {
+        throw new Error('The document editor is still saving');
+      },
+    });
+
+    await expect(
+      submitDocumentStep(client, { tenantId: TENANT, userId: APPLICANT2, processInstanceId: 34, step: 3, documents })
+    ).rejects.toThrow('still saving');
+
+    expect(calls.filter((c) => c.op !== 'select')).toEqual([]);
+  });
+
+  it('refuses to submit a document when document editing is not configured', async () => {
+    const { client, calls } = createMockSupabase(docResponder({ step: 3 }));
+
+    await expect(
+      submitDocumentStep(client, { tenantId: TENANT, userId: APPLICANT2, processInstanceId: 34, step: 3, documents: null })
+    ).rejects.toThrow(DocumentsUnavailableError);
+
+    expect(calls.filter((c) => c.op !== 'select')).toEqual([]);
+  });
+
+  it('creates the first revision of the analysis document as soon as the row exists', async () => {
+    const respond = docResponder({ step: 3 });
+    const { client } = createMockSupabase((call) =>
+      call.table === 'document' && call.op === 'insert' ? { data: { id: 55 }, error: null } : respond(call)
+    );
+    const fake = fakeDocuments();
+
+    await submitDocumentStep(client, {
+      tenantId: TENANT, userId: APPLICANT2, processInstanceId: 34, step: 3, documents: fake.documents,
+    });
+
+    expect(fake.seeded).toEqual([55]);
   });
 
   it('advances step 3 to analyst review and step 4 to approval', async () => {
@@ -240,7 +337,7 @@ describe('submitDocumentStep', () => {
     ] as const) {
       const { client, calls } = createMockSupabase(docResponder({ step }));
       await submitDocumentStep(client, {
-        tenantId: TENANT, userId: ANALYST, processInstanceId: 34, step, content: 'body',
+        tenantId: TENANT, userId: ANALYST, processInstanceId: 34, step, documents: fakeDocuments().documents,
       });
       const update = calls.find((c) => c.table === 'process_instance' && c.op === 'update');
       const payload = update?.payload as Record<string, unknown>;
@@ -252,13 +349,13 @@ describe('submitDocumentStep', () => {
   it('seeds the analysis document on step 3 only', async () => {
     const three = createMockSupabase(docResponder({ step: 3 }));
     await submitDocumentStep(three.client, {
-      tenantId: TENANT, userId: APPLICANT2, processInstanceId: 34, step: 3, content: 'body',
+      tenantId: TENANT, userId: APPLICANT2, processInstanceId: 34, step: 3, documents: fakeDocuments().documents,
     });
     expect(inserts(three.calls, 'document')).toHaveLength(1);
 
     const four = createMockSupabase(docResponder({ step: 4 }));
     await submitDocumentStep(four.client, {
-      tenantId: TENANT, userId: ANALYST, processInstanceId: 34, step: 4, content: 'body',
+      tenantId: TENANT, userId: ANALYST, processInstanceId: 34, step: 4, documents: fakeDocuments().documents,
     });
     expect(inserts(four.calls, 'document')).toHaveLength(0);
   });
@@ -267,7 +364,7 @@ describe('submitDocumentStep', () => {
     const { client, calls } = createMockSupabase(docResponder({ step: 4 }));
 
     await submitDocumentStep(client, {
-      tenantId: TENANT, userId: ANALYST, processInstanceId: 34, step: 4, content: 'body',
+      tenantId: TENANT, userId: ANALYST, processInstanceId: 34, step: 4, documents: fakeDocuments().documents,
     });
 
     const payload = inserts(calls, 'process_decision_payload')[0].payload as Record<string, unknown>;
@@ -279,7 +376,7 @@ describe('submitDocumentStep', () => {
 
     await expect(
       submitDocumentStep(client, {
-        tenantId: TENANT, userId: ANALYST, processInstanceId: 34, step: 5, content: '',
+        tenantId: TENANT, userId: ANALYST, processInstanceId: 34, step: 5, documents: fakeDocuments().documents,
       })
     ).rejects.toThrow(/not a document step/);
   });
@@ -288,7 +385,7 @@ describe('submitDocumentStep', () => {
     const { client, calls } = createMockSupabase(docResponder({ step: 3 }));
 
     await submitDocumentStep(client, {
-      tenantId: TENANT, userId: APPLICANT2, processInstanceId: 34, step: 3, content: 'body',
+      tenantId: TENANT, userId: APPLICANT2, processInstanceId: 34, step: 3, documents: fakeDocuments().documents,
     });
 
     for (const call of calls) {

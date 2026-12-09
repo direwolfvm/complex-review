@@ -6,6 +6,7 @@ import type {
   CaseEventWorkflowMeta,
   ProcessInstanceWorkflowMeta,
   ProjectWorkflowMeta,
+  DocumentWorkflowMeta,
 } from '@/lib/types/database';
 
 export type ApprovalDecision = 'approved' | 'changes_requested';
@@ -19,6 +20,16 @@ export interface DecideApprovalInput {
   processInstanceId: number;
   decision: ApprovalDecision;
   comments: string;
+}
+
+/** The submitted revision of the analysis document, as recorded when step 4 was submitted. */
+function reviewedRevision(documents: unknown): { document_id: number; revision: number; sha256: string } | Record<string, never> {
+  const rows = Array.isArray(documents) ? (documents as Array<{ id: number; other: DocumentWorkflowMeta | null }>) : [];
+  const analysis = rows.find((row) => row.other?.document_role === 'analysis');
+  const submitted = analysis?.other?.onlyoffice?.submitted;
+  return analysis && submitted
+    ? { document_id: analysis.id, revision: submitted.seq, sha256: submitted.sha256 }
+    : {};
 }
 
 /**
@@ -89,6 +100,13 @@ export async function decideApproval(
       .eq('tenant_id', tenantId);
   }
 
+  const { data: caseDocuments } = await supabase
+    .from('document')
+    .select('id, other')
+    .eq('tenant_id', tenantId)
+    .eq('parent_process_id', processInstanceId);
+  const reviewed = reviewedRevision(caseDocuments);
+
   await supabase.from('process_decision_payload').insert({
     tenant_id: tenantId,
     process_decision_element: approvalElement?.id ?? null,
@@ -97,9 +115,12 @@ export async function decideApproval(
     result: decision,
     result_bool: approved,
     result_notes: comments,
-    evaluation_data: approved
-      ? { approver_id: userId, approved_at: now }
-      : { approver_id: userId, decision_at: now },
+    // The decision names the exact revision of the analysis it was made on.
+    evaluation_data: {
+      approver_id: userId,
+      ...(approved ? { approved_at: now } : { decision_at: now }),
+      ...reviewed,
+    },
   });
 
   const processMeta: ProcessInstanceWorkflowMeta = {

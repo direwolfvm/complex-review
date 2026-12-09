@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import MarkdownEditor from '@/components/editor/MarkdownEditor';
+import OnlyOfficeEditor from '@/components/editor/OnlyOfficeEditor';
 import StatusChip from '@/components/ui/StatusChip';
 import type { ProcessInstance, DecisionElement, CaseEvent, Document, CaseEventWorkflowMeta, DocumentWorkflowMeta } from '@/lib/types/database';
 
@@ -12,7 +12,6 @@ interface Step4AnalysisProps {
   currentStep: number;
   task: CaseEvent | null;
   documents: Document[];
-  hedgedocBaseUrl?: string | null;
 }
 
 export default function Step4Analysis({
@@ -21,133 +20,30 @@ export default function Step4Analysis({
   currentStep,
   task,
   documents,
-  hedgedocBaseUrl = null,
 }: Step4AnalysisProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [content, setContent] = useState('');
-  const [analysisDoc, setAnalysisDoc] = useState<Document | null>(null);
-  const [draftDoc, setDraftDoc] = useState<Document | null>(null);
   const [showDraft, setShowDraft] = useState(true);
-  const [analysisHedgeDocId, setAnalysisHedgeDocId] = useState<string | null>(null);
-  const [draftHedgeDocId, setDraftHedgeDocId] = useState<string | null>(null);
-  const hedgedocOrigin = hedgedocBaseUrl?.replace(/\/$/, '') || null;
 
   // Check for revision request
   const taskMeta = (task?.other as CaseEventWorkflowMeta) || {};
   const isRevision = taskMeta.revision_requested;
   const revisionComments = taskMeta.revision_comments;
 
-  // Find documents
-  useEffect(() => {
-    const analysis = documents.find(d => {
-      const meta = d.other as DocumentWorkflowMeta;
-      return meta?.document_role === 'analysis';
-    });
-
-    const draft = documents.find(d => {
-      const meta = d.other as DocumentWorkflowMeta;
-      return meta?.document_role === 'draft';
-    });
-
-    if (analysis) {
-      setAnalysisDoc(analysis);
-      const meta = analysis.other as DocumentWorkflowMeta;
-      setContent(meta?.markdown_content || '');
-      setAnalysisHedgeDocId(meta?.hedgedoc_note_id || null);
-    }
-
-    if (draft) {
-      setDraftDoc(draft);
-      const meta = draft.other as DocumentWorkflowMeta;
-      setDraftHedgeDocId(meta?.hedgedoc_note_id || null);
-    }
-  }, [documents]);
-
-  const ensureHedgeDocNote = async (doc: Document): Promise<{ noteId: string; url: string } | null> => {
-    if (!hedgedocBaseUrl) return null;
-
-    const response = await fetch(`/api/documents/${doc.id}/hedgedoc`, { method: 'POST' });
-
-    if (!response.ok) {
-      throw new Error('Failed to create HedgeDoc note');
-    }
-
-    return (await response.json()) as { noteId: string; url: string };
-  };
-
-  useEffect(() => {
-    if (!hedgedocBaseUrl) return;
-
-    let cancelled = false;
-
-    (async () => {
-      try {
-        if (analysisDoc) {
-          const analysisResult = await ensureHedgeDocNote(analysisDoc);
-          if (!cancelled && analysisResult) {
-            setAnalysisHedgeDocId(analysisResult.noteId);
-          }
-        }
-
-        if (draftDoc) {
-          const draftResult = await ensureHedgeDocNote(draftDoc);
-          if (!cancelled && draftResult) {
-            setDraftHedgeDocId(draftResult.noteId);
-          }
-        }
-      } catch (err) {
-        // In anonymous HedgeDoc mode, note pre-creation can fail.
-        // Fall back to `/new` embed for editor and markdown fallback for draft preview.
-        console.warn('HedgeDoc pre-create failed, falling back to /new', err);
-        if (!cancelled) {
-          setAnalysisHedgeDocId(null);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [hedgedocBaseUrl, analysisDoc, draftDoc]);
-
-  const handleSave = async () => {
-    if (!analysisDoc) return;
-    if (hedgedocBaseUrl) return;
-    setSaving(true);
-
-    try {
-      const response = await fetch(`/api/documents/${analysisDoc.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content }),
-      });
-
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body?.error || 'Failed to save');
-      }
-
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save');
-    } finally {
-      setSaving(false);
-    }
-  };
+  const byRole = (role: 'draft' | 'analysis') =>
+    documents.find((d) => (d.other as DocumentWorkflowMeta | null)?.document_role === role) || null;
+  const analysisDoc = byRole('analysis');
+  const draftDoc = byRole('draft');
 
   const handleComplete = async () => {
     setLoading(true);
     setError(null);
 
     try {
-      const response = await fetch(`/api/cases/${processInstance.id}/steps/4`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content }),
-      });
+      // The document is already with the server; submitting saves anything still in
+      // the editor and freezes that revision.
+      const response = await fetch(`/api/cases/${processInstance.id}/steps/4`, { method: 'POST' });
       const body = await response.json();
 
       if (!response.ok) {
@@ -164,7 +60,6 @@ export default function Step4Analysis({
 
   const isCurrentStep = currentStep === 4;
   const isCompleted = currentStep > 4;
-  const draftMeta = draftDoc?.other as DocumentWorkflowMeta;
 
   return (
     <div className="max-w-7xl mx-auto">
@@ -235,83 +130,36 @@ export default function Step4Analysis({
               {showDraft && draftDoc && (
                 <div className="border border-base-lighter rounded-lg p-4 bg-gray-2">
                   <h3 className="text-sm font-medium text-ink mb-2">Applicant draft document</h3>
-                  {hedgedocBaseUrl ? (
-                    <div className="border border-base-light rounded-lg overflow-hidden bg-white">
-                      {!draftHedgeDocId ? (
-                        <div className="p-4 text-sm text-base-dark">
-                          Draft note is not linked yet. It will appear here once a HedgeDoc note ID is saved.
-                        </div>
-                      ) : (
-                        <iframe
-                          title="Applicant Draft"
-                          src={`${hedgedocOrigin}/${draftHedgeDocId}`}
-                          className="w-full min-h-[600px]"
-                          allow="clipboard-read; clipboard-write; fullscreen"
-                          referrerPolicy="no-referrer-when-downgrade"
-                        />
-                      )}
-                    </div>
-                  ) : (
-                    <div className="prose prose-sm max-w-none overflow-y-auto max-h-[600px] bg-white p-4 rounded-sm border">
-                      <pre className="whitespace-pre-wrap text-sm text-ink font-sans">
-                        {draftMeta?.markdown_content || 'No content'}
-                      </pre>
-                    </div>
-                  )}
+                  <OnlyOfficeEditor documentId={draftDoc.id} label="Applicant draft document" height={640} />
                 </div>
               )}
 
               {/* Analysis editor */}
               <div className={showDraft ? '' : 'col-span-full'}>
                 <h3 className="text-sm font-medium text-ink mb-2">Your analysis</h3>
-                {hedgedocBaseUrl ? (
-                  <div className="border border-base-light rounded-lg overflow-hidden">
-                    <iframe
-                      title="HedgeDoc Analysis Editor"
-                      src={analysisHedgeDocId && hedgedocOrigin
-                        ? `${hedgedocOrigin}/${analysisHedgeDocId}`
-                        : `${hedgedocOrigin}/new`}
-                      className="w-full min-h-[600px]"
-                      allow="clipboard-read; clipboard-write; fullscreen"
-                      referrerPolicy="no-referrer-when-downgrade"
-                    />
-                  </div>
+                {analysisDoc ? (
+                  <OnlyOfficeEditor documentId={analysisDoc.id} label="Environmental analysis" height={640} />
                 ) : (
-                  <MarkdownEditor
-                    value={content}
-                    onChange={setContent}
-                    disabled={!isCurrentStep}
-                    placeholder="Write your environmental analysis..."
-                  />
+                  <p className="text-base-dark">This case has no analysis document yet.</p>
                 )}
               </div>
             </div>
 
             {/* Actions */}
-            <div className="mt-6 flex justify-between items-center">
+            <div className="mt-6 flex justify-end space-x-4">
               <button type="button"
-                onClick={handleSave}
-                disabled={saving || !isCurrentStep || !!hedgedocBaseUrl}
+                onClick={() => router.push(`/case/${processInstance.id}`)}
                 className="usa-button usa-button--outline"
               >
-                {hedgedocBaseUrl ? 'Auto-saved in HedgeDoc' : saving ? 'Saving...' : 'Save Draft'}
+                &larr; Back to case
               </button>
-
-              <div className="flex space-x-4">
-                <button type="button"
-                  onClick={() => router.push(`/case/${processInstance.id}`)}
-                  className="usa-button usa-button--outline"
-                >
-                  &larr; Back to case
-                </button>
-                <button type="button"
-                  onClick={handleComplete}
-                  disabled={loading || !isCurrentStep || (!hedgedocBaseUrl && !content.trim())}
-                  className="usa-button"
-                >
-                  {loading ? 'Submitting...' : 'Submit for Approval'}
-                </button>
-              </div>
+              <button type="button"
+                onClick={handleComplete}
+                disabled={loading || !isCurrentStep || !analysisDoc}
+                className="usa-button"
+              >
+                {loading ? 'Submitting...' : 'Submit for Approval'}
+              </button>
             </div>
           </>
         )}

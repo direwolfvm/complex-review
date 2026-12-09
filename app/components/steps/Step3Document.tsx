@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import MarkdownEditor from '@/components/editor/MarkdownEditor';
+import OnlyOfficeEditor from '@/components/editor/OnlyOfficeEditor';
 import StatusChip from '@/components/ui/StatusChip';
 import type { ProcessInstance, DecisionElement, Document, DocumentWorkflowMeta } from '@/lib/types/database';
 
@@ -11,7 +11,6 @@ interface Step3DocumentProps {
   decisionElement: DecisionElement | null;
   currentStep: number;
   documents: Document[];
-  hedgedocBaseUrl?: string | null;
 }
 
 export default function Step3Document({
@@ -19,105 +18,22 @@ export default function Step3Document({
   decisionElement,
   currentStep,
   documents,
-  hedgedocBaseUrl = null,
 }: Step3DocumentProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [content, setContent] = useState('');
-  const [document, setDocument] = useState<Document | null>(null);
-  const [hedgedocNoteId, setHedgedocNoteId] = useState<string | null>(null);
-  const hedgedocOrigin = hedgedocBaseUrl?.replace(/\/$/, '') || null;
 
-  // Find draft document
-  useEffect(() => {
-    const draftDoc = documents.find(d => {
-      const meta = d.other as DocumentWorkflowMeta;
-      return meta?.document_role === 'draft';
-    });
-
-    if (draftDoc) {
-      setDocument(draftDoc);
-      const meta = draftDoc.other as DocumentWorkflowMeta;
-      setContent(meta?.markdown_content || '');
-      setHedgedocNoteId(meta?.hedgedoc_note_id || null);
-    }
-  }, [documents]);
-
-  const ensureHedgeDocNote = async (doc: Document): Promise<{ noteId: string; url: string } | null> => {
-    if (!hedgedocBaseUrl) return null;
-
-    const response = await fetch(`/api/documents/${doc.id}/hedgedoc`, { method: 'POST' });
-
-    if (!response.ok) {
-      throw new Error('Failed to create HedgeDoc note');
-    }
-
-    return (await response.json()) as { noteId: string; url: string };
-  };
-
-  useEffect(() => {
-    if (!hedgedocBaseUrl || !document) return;
-
-    let cancelled = false;
-
-    (async () => {
-      try {
-        const result = await ensureHedgeDocNote(document);
-        if (!cancelled && result) {
-          setHedgedocNoteId(result.noteId);
-        }
-      } catch (err) {
-        // In anonymous HedgeDoc mode, note pre-creation can fail.
-        // Fall back to `/new` embed instead of blocking the step.
-        console.warn('HedgeDoc pre-create failed, falling back to /new', err);
-        if (!cancelled) {
-          setHedgedocNoteId(null);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [hedgedocBaseUrl, document]);
-
-  const handleSave = async () => {
-    if (!document) return;
-    if (hedgedocBaseUrl) return;
-    setSaving(true);
-
-    try {
-      const response = await fetch(`/api/documents/${document.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content }),
-      });
-
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body?.error || 'Failed to save');
-      }
-
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save');
-    } finally {
-      setSaving(false);
-    }
-  };
+  const draft =
+    documents.find((d) => (d.other as DocumentWorkflowMeta | null)?.document_role === 'draft') || null;
 
   const handleComplete = async () => {
     setLoading(true);
     setError(null);
 
     try {
-      const response = await fetch(`/api/cases/${processInstance.id}/steps/3`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content }),
-      });
+      // The document is already with the server; submitting saves anything still in
+      // the editor and freezes that revision.
+      const response = await fetch(`/api/cases/${processInstance.id}/steps/3`, { method: 'POST' });
       const body = await response.json();
 
       if (!response.ok) {
@@ -177,53 +93,28 @@ export default function Step3Document({
           <>
             {/* Editor */}
             <div className="mb-6">
-              {hedgedocBaseUrl ? (
-                <div className="border border-base-light rounded-lg overflow-hidden">
-                  <iframe
-                    title="HedgeDoc Editor"
-                    src={hedgedocNoteId && hedgedocOrigin
-                      ? `${hedgedocOrigin}/${hedgedocNoteId}`
-                      : `${hedgedocOrigin}/new`}
-                    className="w-full min-h-[600px]"
-                    allow="clipboard-read; clipboard-write; fullscreen"
-                    referrerPolicy="no-referrer-when-downgrade"
-                  />
-                </div>
+              {draft ? (
+                <OnlyOfficeEditor documentId={draft.id} label="Applicant document" />
               ) : (
-                <MarkdownEditor
-                  value={content}
-                  onChange={setContent}
-                  disabled={!isCurrentStep}
-                  placeholder="Write your project analysis document..."
-                />
+                <p className="text-base-dark">This case has no applicant document yet.</p>
               )}
             </div>
 
             {/* Actions */}
-            <div className="flex justify-between items-center">
+            <div className="flex justify-end space-x-4">
               <button type="button"
-                onClick={handleSave}
-                disabled={saving || !isCurrentStep || !!hedgedocBaseUrl}
+                onClick={() => router.push(`/case/${processInstance.id}`)}
                 className="usa-button usa-button--outline"
               >
-                {hedgedocBaseUrl ? 'Auto-saved in HedgeDoc' : saving ? 'Saving...' : 'Save Draft'}
+                &larr; Back to case
               </button>
-
-              <div className="flex space-x-4">
-                <button type="button"
-                  onClick={() => router.push(`/case/${processInstance.id}`)}
-                  className="usa-button usa-button--outline"
-                >
-                  &larr; Back to case
-                </button>
-                <button type="button"
-                  onClick={handleComplete}
-                  disabled={loading || !isCurrentStep || (!hedgedocBaseUrl && !content.trim())}
-                  className="usa-button"
-                >
-                  {loading ? 'Submitting...' : 'Submit and Continue'}
-                </button>
-              </div>
+              <button type="button"
+                onClick={handleComplete}
+                disabled={loading || !isCurrentStep || !draft}
+                className="usa-button"
+              >
+                {loading ? 'Submitting...' : 'Submit and Continue'}
+              </button>
             </div>
           </>
         )}

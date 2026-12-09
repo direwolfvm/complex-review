@@ -295,7 +295,7 @@ Applicant document:
   "other": {
     "document_role": "draft",
     "created_by_user_id": "<USER_ID>",
-    "markdown_content": ""
+    "markdown_content": "# Starting content (optional)"
   }
 }
 ```
@@ -470,12 +470,20 @@ Task types are `form`, `document`, and `approval`. Task statuses are `pending`, 
 {
   "document_role": "draft",
   "created_by_user_id": "uuid",
-  "last_edited_by_user_id": "uuid",
-  "markdown_content": "# Content",
-  "hedgedoc_note_id": "optional",
-  "hedgedoc_url": "optional"
+  "onlyoffice": {
+    "head_seq": 2,
+    "head_sha256": "<sha-256 of the current revision>",
+    "submitted": { "seq": 2, "sha256": "<sha-256>", "at": "ISO-8601 timestamp", "by": "uuid" }
+  }
 }
 ```
+
+Documents are Word (`.docx`) files, stored by Review Works as numbered, immutable revisions and edited in the browser through ONLYOFFICE. `onlyoffice` is maintained by the application; integrations should treat it as read-only.
+
+- `markdown_content` is accepted only as **starting content** on a new row. The first time the document is opened it is converted into revision 1 and removed from the row.
+- `head_seq` and `head_sha256` identify the current revision. They are mirrored onto the standard columns `revision_no` and `document_files`.
+- `submitted` identifies the revision that was submitted when the document's step was completed. The step's decision payload carries the same `revision` and `sha256` in `evaluation_data`.
+- To read a document's content, a signed-in member of the tenant requests `GET /api/documents/<id>/download`, which returns the current revision as a `.docx` after checking it against its recorded hash.
 
 Document roles are `draft` and `analysis`; statuses are `draft` and `submitted`.
 

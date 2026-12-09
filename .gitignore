@@ -150,3 +150,6 @@ playwright/.cache/
 
 # Generated SBOM (CI keeps it as a build artifact)
 app/sbom/
+
+# Local document revisions (development only; production uses S3)
+.data/

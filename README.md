@@ -1,6 +1,6 @@
 # Review Works
 
-Review Works is a tenant-aware case and task management application for a five-step environmental review workflow. It combines a Next.js user interface with Supabase authentication and PostgreSQL data, role-based task handoffs, document drafting, approval and revision loops, notifications, and an optional embedded HedgeDoc editor.
+Review Works is a tenant-aware case and task management application for a five-step environmental review workflow. It combines a Next.js user interface with Supabase authentication and PostgreSQL data, role-based task handoffs, collaborative Word documents edited in the browser with ONLYOFFICE, approval and revision loops, and notifications.
 
 ## What the application does
 
@@ -24,8 +24,8 @@ Additional user-facing features include:
 - A dashboard containing active tasks, recent cases, role badges, and notifications
 - A tenant-filtered case list and a case detail timeline
 - JSON Schema forms rendered with React JSON Schema Form (RJSF)
-- Internal Markdown editing, preview, and draft saving
-- Optional HedgeDoc note creation and embedded collaborative editing
+- Case documents as Word (`.docx`) files, edited together in the browser with ONLYOFFICE Docs
+- Every save kept as an immutable, checksummed revision; submission freezes the exact revision that was submitted
 - An OAuth consent endpoint for Supabase OAuth authorization flows
 - Runtime configuration injected from the server environment
 
@@ -33,11 +33,11 @@ See [User guide](docs/USER_GUIDE.md) for the complete product behavior.
 
 ## Architecture at a glance
 
-- **Web:** Next.js 14 App Router, React 18, TypeScript
+- **Web:** Next.js 16 App Router, React 19, TypeScript
 - **UI:** Tailwind CSS
 - **Auth and data:** Supabase Auth, PostgREST, and PostgreSQL
 - **Forms:** RJSF with AJV 8 validation
-- **Documents:** application-managed Markdown or optional HedgeDoc
+- **Documents:** `.docx` revisions in S3, edited through a shared ONLYOFFICE Document Server ([direwolfvm/onlyoffice-cloudgov](https://github.com/direwolfvm/onlyoffice-cloudgov)); Review Works stays the system of record
 - **Deployment:** cloud.gov (Cloud Foundry) with the Node.js buildpack, through a guarded deploy script
 - **Isolation:** one configured tenant slug per deployed app instance; tenant membership gates server-rendered application pages and `tenant_id` scopes runtime records
 
@@ -54,7 +54,7 @@ See [Architecture](docs/ARCHITECTURE.md) for routes, components, data ownership,
 - Seeded Review Works process model, decision elements `1` through `5`, and roles `1` through `3`
 - An active `user_tenant_membership` for each user
 - A tenant-scoped `user_assignments` row for each workflow role a user can perform
-- Optional: a HedgeDoc instance configured to allow embedding from the Review Works origin
+- For document steps: an ONLYOFFICE Document Server that allows framing from the Review Works origin (see [Operations](docs/OPERATIONS.md#onlyoffice-documents))
 
 ## Local setup
 
@@ -83,8 +83,11 @@ The root `.env.example` is the configuration reference. The app reads `app/.env.
 | `CANONICAL_TENANT_SLUG` | Recommended | Server | Tenant selected by server-side membership checks; falls back to `NEXT_PUBLIC_TENANT_SLUG`, then `reviewworks` |
 | `NEXT_PUBLIC_APP_BASE_URL` | Production | Browser and server | Public application origin used for redirects and deployment configuration |
 | `SUPABASE_SECRET_KEY` | Yes | Server only | Supabase secret key (`sb_secret_...`); every write goes through the API routes with it, after the route checks the caller's session and role |
-| `HEDGEDOC_BASE_URL` | Optional | Server | Enables HedgeDoc integration and provides the iframe origin |
-| `HEDGEDOC_API_TOKEN` | Optional | Server only | Bearer token used when creating or reading HedgeDoc notes |
+| `ONLYOFFICE_PUBLIC_URL` | For documents | Server | Document Server URL. Without it the document steps say the editor is unavailable and cannot be submitted; setting it makes the two secrets below required |
+| `ONLYOFFICE_JWT_SECRET` | With the above | Server only | Secret shared with the Document Server. On cloud.gov it is read from the bound `onlyoffice-demo-secrets` service instead |
+| `ONLYOFFICE_LINK_SECRET` | With the above | Server only | This app's own secret for the file and callback links it hands the Document Server; never shared with ONLYOFFICE |
+| `ONLYOFFICE_APP_URL` | Optional | Server | URL the Document Server uses to reach this app, when it differs from `NEXT_PUBLIC_APP_BASE_URL` (a Document Server in Docker needs `http://host.docker.internal:3000`) |
+| `DOCS_LOCAL_DIR` | Optional | Server | Where revisions are stored when no `s3` service is bound; local development only |
 
 `NEXT_PUBLIC_TENANT_SLUG` and `CANONICAL_TENANT_SLUG` should resolve to the same active tenant. Public variables are exposed to the browser; do not put secrets in them.
 
@@ -145,7 +148,7 @@ npm run deploy:cloud -- --apply # build, cf push --no-start, set the environment
 
 The script reads the hosted environment from `app/.env.cloudgov` (or `DEPLOY_ENV_FILE`), which is never committed or pushed. It requires the Supabase URL, the publishable key and `SUPABASE_SECRET_KEY`, refuses a secret key in the public variable, sets the runtime environment through the cloud.gov API without printing values, and only then starts the app. `manifest.yml` holds no environment values. The Supabase authentication settings must allow the deployed origin and `/auth/callback` redirect.
 
-See [Operations and deployment](docs/OPERATIONS.md) for configuration, data preparation, OAuth, HedgeDoc, migration, troubleshooting, and release checks.
+See [Operations and deployment](docs/OPERATIONS.md) for configuration, data preparation, OAuth, ONLYOFFICE documents, migration, troubleshooting, and release checks.
 
 ## Documentation map
 
@@ -180,6 +183,7 @@ See [Operations and deployment](docs/OPERATIONS.md) for configuration, data prep
 - Workflow configuration assumes process model ID `1`, decision element IDs `1`–`5`, and role IDs Applicant `1`, Analyst `2`, Approver `3`.
 - New email/password users, and Login.gov users without a verified .gov or .mil email, still need an active tenant membership and appropriate role assignment before they can use protected application pages or receive work.
 - Analyst and approver assignment selects the first eligible tenant-scoped assignment when the project does not already store an assignee.
-- HedgeDoc content is edited in HedgeDoc. The database stores note linkage metadata; the internal editor stores Markdown directly in `document.other.markdown_content`. The Step 5 preview currently reads database Markdown and does not fetch the live HedgeDoc note.
+- Document editing depends on a single shared ONLYOFFICE Document Server (Community edition, one instance). When it restarts, open editors close for about two minutes, and a hard crash can lose up to about a minute of typing; Review Works detects this, reopens from the last stored revision and tells the user. See the [known limitations](https://github.com/direwolfvm/onlyoffice-cloudgov/blob/main/docs/known-limitations.md) of that deployment.
+- Review Works must run as one instance: document saves are serialised by a lock held in the app process.
 - The dashboard's role-badge lookup is user-scoped but not tenant-filtered; task and case queries remain tenant-scoped. Use RLS and avoid reusing conflicting numeric role IDs across tenants.
 - The in-app Developer Resources page predates tenant support and its examples omit `tenant_id`. The Markdown API guide is the canonical integration reference.

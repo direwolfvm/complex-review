@@ -4,8 +4,8 @@
  * Implements the 5-step permit workflow:
  * 1. Authentication (handled by Supabase Auth)
  * 2. Project Information Form (RJSF)
- * 3. Applicant Document (HedgeDoc/internal)
- * 4. Analyst Review Document (HedgeDoc/internal)
+ * 3. Applicant Document (.docx, edited in ONLYOFFICE)
+ * 4. Analyst Review Document (.docx, edited in ONLYOFFICE)
  * 5. Approval Gate
  *
  * Pattern reference: Review Works initialization flow

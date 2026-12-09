@@ -74,7 +74,8 @@ Create `app/.env.cloudgov` (ignored by git and by `.cfignore`) with the hosted v
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key)
 - `SUPABASE_SECRET_KEY` (server-only `sb_secret_...` key; every write goes through the API routes with it)
-- optionally `NEXT_PUBLIC_TENANT_SLUG`, `CANONICAL_TENANT_SLUG` (both default to `reviewworks`), `DEPLOY_APP_BASE_URL`, `HEDGEDOC_BASE_URL`, `HEDGEDOC_API_TOKEN`
+- `ONLYOFFICE_LINK_SECRET` (this app's own link-signing secret, at least 32 characters; generate once with `openssl rand -base64 32` and keep it the same between deploys)
+- optionally `NEXT_PUBLIC_TENANT_SLUG`, `CANONICAL_TENANT_SLUG` (both default to `reviewworks`), `DEPLOY_APP_BASE_URL`, `ONLYOFFICE_PUBLIC_URL` (defaults to `https://onlyoffice-demo.app.cloud.gov`)
 
 Set `DEPLOY_ENV_FILE` to use a different file.
 
@@ -89,28 +90,52 @@ npm run deploy:cloud -- --apply # deploy
 
 With `--apply`, `scripts/deploy-cloud.mjs`:
 
-1. builds with the hosted environment, because statically rendered pages embed the public Supabase settings at build time;
-2. runs `cf push reviewworks -f manifest.yml --no-start`;
-3. sets the runtime environment through `cf curl /v3/apps/<guid>/environment_variables` without printing values; and
-4. starts the app.
+1. checks that the `onlyoffice-demo-secrets` service exists and creates the brokered S3 service `reviewworks-docs-s3` (plan `basic`) if it is missing;
+2. builds with the hosted environment, because statically rendered pages embed the public Supabase settings at build time;
+3. runs `cf push reviewworks -f manifest.yml --no-start`, which binds both services;
+4. sets the runtime environment through `cf curl /v3/apps/<guid>/environment_variables` without printing values; and
+5. starts the app.
+
+The dry run reports whether each service exists, so a missing one is visible before anything is changed.
 
 After the first deployment, confirm `NEXT_PUBLIC_APP_BASE_URL` matches the route, update Supabase's redirect allowlist, and redeploy if it differed.
 
-## HedgeDoc
+## ONLYOFFICE documents
 
-HedgeDoc is optional. Without it, Review Works uses its built-in Markdown editor.
+Case documents are Word files edited in the browser through an ONLYOFFICE Document Server. Review Works does not run that server; it uses the one deployed from [direwolfvm/onlyoffice-cloudgov](https://github.com/direwolfvm/onlyoffice-cloudgov) (`onlyoffice-demo` in the same cloud.gov space). Read that repository's [known limitations](https://github.com/direwolfvm/onlyoffice-cloudgov/blob/main/docs/known-limitations.md) before relying on it: it is a single-instance demonstration deployment.
 
-To enable it:
+### What has to be true
 
-1. Set `HEDGEDOC_BASE_URL` without a trailing slash.
-2. Set `HEDGEDOC_API_TOKEN` if note creation requires a bearer token.
-3. Allow the Review Works origin in HedgeDoc's embedding/frame policy.
-4. Allow the HedgeDoc origin in Review Works' `frame-src` Content Security Policy.
-5. Test note creation, `/new` fallback behavior, iframe loading, and access from every workflow role.
+| Requirement | Where it is set |
+| --- | --- |
+| The Document Server allows the Review Works origin to frame the editor | `OO_FRAME_ANCESTORS` in the ONLYOFFICE repository's `manifest.yml`. Changing it restarts the Document Server, which closes every open editor for about two minutes |
+| Review Works may embed the Document Server | Automatic: `middleware.ts` sets `frame-src` from `ONLYOFFICE_PUBLIC_URL` on each request |
+| Both sides share the JWT secret | Review Works binds the Document Server's own `onlyoffice-demo-secrets` service and reads `jwt_secret` from it |
+| The Document Server can reach Review Works | It calls the public route for `/api/onlyoffice/files/...` and `/api/onlyoffice/callback/...`. Anything placed in front of the app, such as the Login.gov gate route service, must let those two paths through |
+| Revisions have durable storage | The bound `reviewworks-docs-s3` service. Without an `s3` service the app refuses to store documents on cloud.gov rather than write them to the container disk |
+| One app instance | `instances: 1` in `manifest.yml`. Document saves are serialised by a lock in the app process |
 
-The current Content Security Policy has a fixed HedgeDoc origin allowlist. Merely changing the environment variable does not add a new origin to that policy.
+The bound secrets service also carries the demonstration app's own `link_secret`. Review Works does not use it; its link secret is `ONLYOFFICE_LINK_SECRET`.
 
-The approval page currently previews `document.other.markdown_content` rather than downloading the live HedgeDoc note. Validate this behavior against the organization's approval requirements before enabling HedgeDoc in production.
+### Local development
+
+Run a Document Server in Docker and point the app at it:
+
+```bash
+docker run -d --name oo -p 127.0.0.1:8702:80 -e JWT_SECRET="$ONLYOFFICE_JWT_SECRET" -e ALLOW_PRIVATE_IP_ADDRESS=true onlyoffice/documentserver:10.0.0.1
+```
+
+Then set in `app/.env.local`: `ONLYOFFICE_PUBLIC_URL=http://127.0.0.1:8702`, the same `ONLYOFFICE_JWT_SECRET`, an `ONLYOFFICE_LINK_SECRET`, and `ONLYOFFICE_APP_URL=http://host.docker.internal:3000` so the container can reach the app. `ALLOW_PRIVATE_IP_ADDRESS` lets the Document Server fetch from that private address; it is not needed on cloud.gov. Revisions are written under `app/.data/documents`.
+
+Without `ONLYOFFICE_PUBLIC_URL` the app still runs: the document steps show that the editor is unavailable and cannot be submitted.
+
+### What users see when the Document Server restarts
+
+Open editors lose their connection. When someone next opens the document, Review Works asks the Document Server whether it still has the session. If it does not, the app recovers any save the server could not deliver, starts a new session from the last stored revision, and shows a notice: an information alert when edits were recovered, a warning when recent edits may be lost. Each occurrence is written to `documents/<id>/audit/` in the bucket as `session.lost`.
+
+### Checking a document by hand
+
+Every revision is `documents/<id>/revs/<seq>.docx` with a `<seq>.json` beside it holding its SHA-256, kind and source session. The document row's `other.onlyoffice.head_seq` names the current one, and `other.onlyoffice.submitted` the one that was submitted. Revisions marked `"head": false` were delivered late or for a session that had already ended; they are kept for recovery and are never shown as the document.
 
 ## OAuth consent endpoint
 
@@ -148,7 +173,8 @@ Treat it as an audited migration artifact, not a general setup command. Review i
 - Membership and role assignments exist for each test persona.
 - RLS has been tested with users from different tenants.
 - Supabase allowed origins and callback URLs are current.
-- HedgeDoc frame and note creation work, if enabled.
+- A document opens for editing, a second person sees the first one's typing, and a read-only role cannot edit.
+- Submitting a document step with the editor still open stores what was typed (check `other.onlyoffice.submitted`).
 - A full workflow including a revision loop succeeds.
 - CI is green on the released commit, and its SBOM artifact is retained.
 
@@ -160,8 +186,11 @@ Treat it as an audited migration artifact, not a general setup command. Review i
 | `Tenant not found` | Slug values and an active `tenant` row |
 | `No active tenant membership` | Auth provider `supabase`, auth user ID, tenant ID, and `is_active` |
 | Empty dashboard | Tenant-scoped `user_assignments` and case participant metadata |
-| Unexpected role badge | The dashboard role lookup is not tenant-filtered; inspect all assignments for the user |
 | Workflow advances without an assignee | Eligible role assignments; applicant/analyst exclusion rules |
 | Step form missing | Decision element `2`, tenant ID, and valid `form_data` JSON Schema |
-| HedgeDoc blocked | Both frame policies, base URL, authentication, and CSP origin |
+| "The document editor is unavailable" | `ONLYOFFICE_PUBLIC_URL` and both secrets; the Document Server's `/healthcheck`; the bound services |
+| Editor frame is blank or refused | `OO_FRAME_ANCESTORS` on the Document Server must include this app's origin; the page's `Content-Security-Policy: frame-src` must include the Document Server |
+| Editor opens but says the file cannot be downloaded | The Document Server cannot reach `/api/onlyoffice/files/...` on the app's public URL: check `NEXT_PUBLIC_APP_BASE_URL` (or `ONLYOFFICE_APP_URL`) and any route service in front of the app |
+| Edits never become revisions | The Document Server cannot reach `/api/onlyoffice/callback/...`, or the JWT secrets differ (callbacks answer 401) |
+| "The document editor is still saving" on submit | A save was in flight; nothing was changed. Submit again |
 | Browser connection warning | Runtime-injected Supabase values; clear cache and sign in again |

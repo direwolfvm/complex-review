@@ -81,9 +81,14 @@ Correct the form validation messages before submitting.
 
 ## Step 3: Applicant document
 
-Without HedgeDoc, the built-in editor supports Markdown editing and preview. **Save Draft** saves content without advancing the case. **Submit and Continue** stores the document as submitted and advances the process to Step 4.
+The applicant document is a Word document, edited in the page with ONLYOFFICE. It starts from a template filled in with the project title and description.
 
-With HedgeDoc enabled, the editor is embedded. Review Works attempts to create and link a note automatically. If anonymous note creation does not return a usable note URL, the iframe falls back to HedgeDoc's `/new` page. HedgeDoc handles editing and autosave; the local **Save Draft** button is disabled.
+- **Changes save as you type.** There is no Save Draft button. The editor's own Save button stores a version straight away.
+- **Several people can work at once.** Anyone who opens the document while it is being edited sees the same live copy.
+- **Download as Word** under the editor gives the current version as a `.docx` file.
+- **Submit and Continue** saves anything still in the editor, records exactly which version was submitted, closes the editor for everyone, and advances the process to Step 4. If the editor is still saving, the page asks you to try again in a moment; nothing has been changed.
+
+After submission the document can no longer be edited by the applicant. Other members of the tenant can open it read-only.
 
 When Step 3 is submitted, Review Works:
 
@@ -98,9 +103,9 @@ If no eligible analyst assignment exists, the workflow can advance with an unass
 
 ## Step 4: Environmental analysis
 
-The analyst can show or hide the applicant draft while writing the analysis. In internal-editor mode, both documents appear side by side and the applicant draft is read-only. In HedgeDoc mode, linked notes appear in embedded frames.
+The analyst writes the analysis in the same editor. The applicant draft can be shown beside it or hidden; it opens read-only, as the version the applicant submitted.
 
-**Save Draft** is available only with the internal editor. **Submit for Approval** requires non-empty internal Markdown; HedgeDoc mode relies on the external note.
+Changes save as you type, as in Step 3. **Submit for Approval** saves anything still in the editor and records exactly which version was submitted.
 
 Submission:
 
@@ -115,7 +120,7 @@ When an approver has requested changes, the Step 4 page displays the revision fe
 
 ## Step 5: Approval
 
-The approver reviews the Markdown stored on the analysis document and may enter comments. In HedgeDoc mode, the current Step 5 preview does not fetch the live note, so operators should confirm that the database preview is suitable for the approval process.
+The approver reviews the case in the Review section: the project information, the applicant document, and the analysis. Both documents open read-only, as the versions that were submitted, and can be downloaded as Word files. The decision records which version of the analysis it was made on.
 
 - **Approve** allows optional comments, completes the process and project, records the approval payload, and notifies the analyst.
 - **Request Changes** requires comments, completes the approval task with a `changes_requested` outcome, creates a new analyst task and notification, and returns the process to Step 4.
@@ -147,5 +152,7 @@ Tasks use `pending`, `in progress`, or `completed`. Notifications are `case_even
 - **No active tenant membership:** the account is not active in the configured tenant.
 - **No roles assigned:** ask an administrator to create a tenant-scoped `user_assignments` row.
 - **No task appears after a handoff:** verify that an eligible analyst or approver exists and is not already an excluded case participant.
-- **HedgeDoc frame is blank or blocked:** verify the HedgeDoc origin, its iframe policy, Review Works' Content Security Policy, and any authentication requirement.
+- **"The document editor is unavailable":** the document itself is safe. Use the download link in the message to get the current version, or choose **Try again**. If it persists, tell an administrator.
+- **"The document editor restarted":** the editor lost its connection and reopened from the last saved version. Check your most recent changes; anything typed in the last minute or so before the restart may need to be entered again.
+- **"The file cannot be accessed right now" inside the editor:** someone submitted the document while you had it open. Go back to the case to see its current state.
 - **Connection warning:** use **Clear Cache & Reload** in the warning banner, then sign in again.
