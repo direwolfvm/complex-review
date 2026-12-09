@@ -107,6 +107,12 @@ export interface LinkSigner {
   sign(payload: Record<string, unknown>, expiresIn?: string): string;
 }
 
+/** What the Document Server said about a session, asked before taking the lock. */
+interface SessionProbe {
+  key: string;
+  lost: boolean;
+}
+
 /** Builds the first revision for a document that has none. */
 export type Seeder = (record: DocumentRecord) => Promise<{ buffer: Buffer; kind: string }>;
 
@@ -326,30 +332,54 @@ export class DocumentService {
 
   // ---------- editor configuration ----------
 
+  /**
+   * If we believe a session is open, ask the Document Server whether it still knows
+   * the key.
+   *
+   * Call OUTSIDE the lock. The Document Server answers `info` only after it has
+   * delivered a status callback for the key and had its reply, and handling that
+   * callback takes the lock. Asked from inside the lock, the two wait on each other
+   * until the request times out.
+   */
+  private async probeSession(tenantId: string, documentId: number): Promise<SessionProbe | null> {
+    const record = await this.records.load(tenantId, documentId);
+    const session = record?.other.onlyoffice?.session;
+    if (!session || session.state !== 'open') return null;
+
+    const info = await this.command({ c: 'info', key: session.key });
+    return { key: session.key, lost: info.error === 1 };
+  }
+
+  /**
+   * Act on a probe: if the Document Server has lost the session (restart, crash, lost
+   * final callback), take in any save it could not deliver and rotate the key, so the
+   * next editor loads the current head instead of a stale cached copy. Call inside
+   * the lock, with a probe taken just before it.
+   */
+  private async reconcileSession(record: SeededRecord, probe: SessionProbe | null): Promise<void> {
+    const meta = record.other.onlyoffice;
+    // The session may have ended or been replaced between the probe and the lock.
+    if (!probe?.lost || meta.session.state !== 'open' || meta.session.key !== probe.key) return;
+
+    const recovered = await this.recoverForgotten(record, meta).catch(() => null);
+    meta.last_lost_session = {
+      at: now(),
+      key: meta.session.key,
+      head_seq: meta.head_seq,
+      last_save_at: meta.session.last_save_at || null,
+      recovered_seq: recovered ? recovered.seq : null,
+    };
+    await this.audit(record.id, 'session.lost', { ...meta.last_lost_session });
+    this.rotateKey(record.id, meta);
+    await this.records.save(record);
+  }
+
   async editorConfig(tenantId: string, documentId: number, user: EditorUser, access: EditorAccess) {
+    const probe = await this.probeSession(tenantId, documentId);
     return this.withLock(documentId, async () => {
       const record = await this.loadSeeded(tenantId, documentId);
       const meta = record.other.onlyoffice;
-
-      // If we believe a session is open, ask the Document Server whether it still
-      // knows the key. If it does not (restart, crash, lost final callback), rotate
-      // the key so the editor loads the current head instead of a stale cached copy.
-      if (meta.session.state === 'open') {
-        const info = await this.command({ c: 'info', key: meta.session.key });
-        if (info.error === 1) {
-          const recovered = await this.recoverForgotten(record, meta).catch(() => null);
-          meta.last_lost_session = {
-            at: now(),
-            key: meta.session.key,
-            head_seq: meta.head_seq,
-            last_save_at: meta.session.last_save_at || null,
-            recovered_seq: recovered ? recovered.seq : null,
-          };
-          await this.audit(documentId, 'session.lost', { ...meta.last_lost_session });
-          this.rotateKey(documentId, meta);
-          await this.records.save(record);
-        }
-      }
+      await this.reconcileSession(record, probe);
 
       const permissions = PERMISSIONS[access];
       const fileToken = this.links.sign(

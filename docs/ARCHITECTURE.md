@@ -170,6 +170,10 @@ Review Works ───────────────► S3  documents/<id>
 
 **Sessions.** Everyone who opens a document during a session receives the same ONLYOFFICE key and shares one live copy. The key changes only when a session ends.
 
+When a session is believed open, opening the editor first asks the Document Server whether it still knows the key, so a session lost to a restart is replaced instead of reopened stale. That question is asked before the document's lock is taken, never while holding it: the Document Server answers only after it has delivered a status callback for the key, and handling that callback needs the same lock. The answer is acted on inside the lock only if the session is still open under the same key.
+
+When a session ends while editors are open (on submission), the Document Server does not ask those pages to refresh; it only tells each editor that it is disconnected, and the editor locks. The editor component therefore asks for a new configuration when it is told that, and reopens only if the session key has changed, so a brief network interruption does not discard an editor someone is working in.
+
 **Saves.** The Document Server posts each save to the callback route. A save is acknowledged only after the revision, its metadata and the head pointer are stored; otherwise the Document Server keeps the file and it is recovered the next time the document is opened. Duplicates create nothing, an older save never moves the head backwards, and nothing delivered is discarded.
 
 **Submission.** Submitting a document step first asks the Document Server to save what is in the open editors, waits for that save to be stored, records the revision number and hash as submitted, and ends the session so later typing cannot land in it. If the save is still in flight the submission stops with nothing changed. The step's decision payload, and the later approval payload, record that revision and hash.

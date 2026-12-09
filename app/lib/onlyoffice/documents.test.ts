@@ -63,6 +63,8 @@ class FakeDocumentServer {
   commands: Array<Record<string, unknown>> = [];
   requested: string[] = [];
   forcesave: (key: string) => number = () => 4;
+  users: string[] = [];
+  onInfo: (key: string) => Promise<unknown> = async () => undefined;
 
   fetch: typeof fetch = async (input, init) => {
     const url = new URL(String(input));
@@ -71,7 +73,13 @@ class FakeDocumentServer {
       const body = JSON.parse(String(init?.body));
       jwt.verify(body.token, DS_SECRET); // every command must be signed
       this.commands.push(body);
-      if (body.c === 'info') return Response.json({ key: body.key, error: this.sessions.has(body.key) ? 0 : 1 });
+      if (body.c === 'info') {
+        if (!this.sessions.has(body.key)) return Response.json({ key: body.key, error: 1 });
+        // Like the real server: it reports the session's status to the callback URL
+        // and waits for the reply before it answers the command.
+        await this.onInfo(body.key);
+        return Response.json({ key: body.key, error: 0 });
+      }
       if (body.c === 'forcesave') return Response.json({ key: body.key, error: this.forcesave(body.key) });
       if (body.c === 'getForgotten') {
         const file = this.forgotten.get(body.key);
@@ -117,6 +125,7 @@ beforeEach(() => {
   storage = new MemoryStorage();
   records = new MemoryRecords();
   ds = new FakeDocumentServer();
+  ds.onInfo = (forKey) => service.handleCallback(TENANT, DOC, { key: forKey, status: 1, users: ds.users });
   oo = new OnlyOffice({ publicUrl: DS, jwtSecret: DS_SECRET, fetchImpl: ds.fetch });
   links = new LinkSigner(LINK_SECRET);
   records.rows.set(DOC, {
@@ -135,6 +144,7 @@ async function open(user = alice, access: 'edit' | 'view' = 'edit') {
   const result = await service.editorConfig(TENANT, DOC, user, access);
   const currentKey = key();
   ds.sessions.add(currentKey);
+  ds.users = [...new Set([...ds.users, user.id])];
   await service.handleCallback(TENANT, DOC, {
     key: currentKey,
     status: 1,
@@ -340,6 +350,49 @@ describe('save callbacks', () => {
       actions: [{ type: 1, userid: bob.id }],
     });
     expect(ds.commands.at(-1)).toMatchObject({ c: 'drop', key: oldKey, users: [bob.id] });
+  });
+});
+
+describe('checking a session that is still alive', () => {
+  // The Document Server answers `info` only after its own status callback has been
+  // handled. If the service asked while holding the document's lock, that callback
+  // could never run and both would wait until the request timed out (20 seconds).
+  it('lets a second person open the document without waiting on the status callback', async () => {
+    await open(alice, 'edit');
+    const sessionKey = key();
+
+    const second = await service.editorConfig(TENANT, DOC, bob, 'view');
+
+    expect((second.config as { document: { key: string } }).document.key).toBe(sessionKey);
+    expect(ds.commands.filter((c) => c.c === 'info').length).toBe(1);
+    expect(second.lostSession).toBeNull();
+  });
+
+  it('ignores a "lost" answer about a session that ended while the question was in flight', async () => {
+    await open();
+    const sessionKey = key();
+    // The session closes normally (final save) while `info` is on its way, and the
+    // Document Server then reports the key as unknown.
+    ds.onInfo = async (forKey) => {
+      await service.handleCallback(TENANT, DOC, saved(2, 'final.docx', 'final', '2026-12-08T10:05:00.000Z', forKey));
+      ds.sessions.delete(forKey);
+    };
+    const realFetch = ds.fetch;
+    ds.fetch = async (input, init) => {
+      const response = await realFetch(input, init);
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      return body.c === 'info' ? Response.json({ key: body.key, error: 1 }) : response;
+    };
+    oo = new OnlyOffice({ publicUrl: DS, jwtSecret: DS_SECRET, fetchImpl: ds.fetch });
+    service = makeService();
+
+    const result = await service.editorConfig(TENANT, DOC, bob, 'view');
+
+    // A normal close, not a lost session: no warning, and the head is the final save.
+    expect(result.lostSession).toBeNull();
+    expect(meta().last_lost_session).toBeUndefined();
+    expect(meta().head_seq).toBe(2);
+    expect(key()).not.toBe(sessionKey);
   });
 });
 
