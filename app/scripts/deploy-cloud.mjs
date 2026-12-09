@@ -34,13 +34,13 @@ const variables = {
 };
 
 // Documents are edited in ONLYOFFICE and stored as .docx revisions in S3.
-//   documentsBucket   brokered s3, created here if missing; holds the authoritative revisions
-//   documentSecrets   user-provided service owned by the ONLYOFFICE deployment (direwolfvm/onlyoffice-cloudgov);
-//                     the app reads the Document Server's jwt_secret from it, so the two cannot drift apart
+//   documentsBucket        brokered s3, created here if missing; holds the authoritative revisions
+//   documentServerService  user-provided service owned by the ONLYOFFICE deployment (direwolfvm/onlyoffice-cloudgov);
+//                          the app reads the Document Server's jwt_secret from it, so the two cannot drift apart
 // ONLYOFFICE_LINK_SECRET signs the file and callback links this app hands the Document Server. It is this
 // app's own and must stay the same between deploys: changing it invalidates the links of open editing sessions.
 const documentsBucket = process.env.DEPLOY_DOCS_S3_SERVICE ?? `${app}-docs-s3`;
-const documentSecrets = process.env.DEPLOY_ONLYOFFICE_SECRETS_SERVICE ?? "onlyoffice-demo-secrets";
+const documentServerService = process.env.DEPLOY_ONLYOFFICE_SERVICE ?? "onlyoffice-demo-secrets";
 if (!process.env.ONLYOFFICE_LINK_SECRET || process.env.ONLYOFFICE_LINK_SECRET.length < 32)
   throw new Error(`ONLYOFFICE_LINK_SECRET is required in ${envFile} (at least 32 characters; generate once with: openssl rand -base64 32)`);
 Object.assign(variables, {
@@ -53,20 +53,24 @@ const serviceExists = (name) => {
   try {
     execFileSync("cf", ["service", name, "--guid"], { stdio: "pipe" });
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    // Only "not found" means the service is absent. Anything else (most often an expired cf login) must not
+    // be reported as a missing service, or the advice that follows would be wrong.
+    const output = `${error.stdout ?? ""}${error.stderr ?? ""}`;
+    if (/not found/i.test(output)) return false;
+    throw new Error(`Could not check the cloud.gov service ${name}. Log in first: cf login -a api.fr.cloud.gov --sso`, { cause: error });
   }
 };
 
 if (!process.argv.includes("--apply")) {
   console.log(`Dry run: build and deploy ${app}, configure ${Object.keys(variables).length} runtime variables (${Object.keys(variables).join(", ")}), then start.`);
-  console.log(`Services: ${documentsBucket} (${serviceExists(documentsBucket) ? "exists" : "would be created: s3 basic"}), ${documentSecrets} (${serviceExists(documentSecrets) ? "exists" : "MISSING: deploy ONLYOFFICE first"}).`);
+  console.log(`Services: ${documentsBucket} (${serviceExists(documentsBucket) ? "exists" : "would be created: s3 basic"}), ${documentServerService} (${serviceExists(documentServerService) ? "exists" : "MISSING: deploy ONLYOFFICE first"}).`);
   console.log("Add --apply to deploy.");
   process.exit(0);
 }
 
-if (!serviceExists(documentSecrets))
-  throw new Error(`Service ${documentSecrets} does not exist. It is created by the ONLYOFFICE deployment; deploy that first.`);
+if (!serviceExists(documentServerService))
+  throw new Error(`Service ${documentServerService} does not exist. It is created by the ONLYOFFICE deployment; deploy that first.`);
 if (!serviceExists(documentsBucket)) {
   execFileSync("cf", ["create-service", "s3", "basic", documentsBucket, "--wait"], { stdio: "inherit" });
 }
@@ -74,7 +78,7 @@ if (!serviceExists(documentsBucket)) {
 execFileSync("npm", ["run", "build"], { stdio: "inherit", env: { ...process.env, ...variables, NODE_ENV: "production" } });
 execFileSync(
   "cf",
-  ["push", app, "-f", "manifest.yml", "--no-start", "--var", `docs_s3=${documentsBucket}`, "--var", `onlyoffice_secrets=${documentSecrets}`],
+  ["push", app, "-f", "manifest.yml", "--no-start", "--var", `docs_s3=${documentsBucket}`, "--var", `onlyoffice_secrets=${documentServerService}`],
   { stdio: "inherit" },
 );
 const guid = execFileSync("cf", ["app", app, "--guid"], { encoding: "utf8" }).trim();
