@@ -76,6 +76,11 @@ if (!serviceExists(documentsBucket)) {
 }
 // Statically rendered pages embed the public Supabase settings at build time, so build with the hosted environment.
 execFileSync("npm", ["run", "build"], { stdio: "inherit", env: { ...process.env, ...variables, NODE_ENV: "production" } });
+// The upload carries .next but no node_modules directory (.cfignore), and the buildpack installs dependencies
+// afresh. Packages that Next.js leaves outside the server bundle are loaded through links in .next/node_modules,
+// which would be missing on cloud.gov: every route that needs one fails with "Failed to load external module".
+if (existsSync(".next/node_modules"))
+  throw new Error("The build loads packages through .next/node_modules, which is not uploaded. Add them to transpilePackages in next.config.mjs so they are bundled.");
 execFileSync(
   "cf",
   ["push", app, "-f", "manifest.yml", "--no-start", "--var", `docs_s3=${documentsBucket}`, "--var", `onlyoffice_secrets=${documentServerService}`],
