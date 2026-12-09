@@ -146,6 +146,34 @@ describe('decideApproval', () => {
     });
   });
 
+  it('names the exact revision of the analysis the decision was made on', async () => {
+    const respond = responder();
+    const { client, calls } = createMockSupabase((call) =>
+      call.table === 'document'
+        ? {
+            data: [
+              { id: 10, other: { document_role: 'draft', onlyoffice: { submitted: { seq: 2, sha256: 'draft-hash' } } } },
+              { id: 11, other: { document_role: 'analysis', onlyoffice: { submitted: { seq: 5, sha256: 'analysis-hash' } } } },
+            ],
+            error: null,
+          }
+        : respond(call)
+    );
+
+    await decideApproval(client, {
+      tenantId: TENANT, userId: APPROVER, processInstanceId: 34,
+      decision: 'approved', comments: '',
+    });
+
+    const payload = inserts(calls, 'process_decision_payload')[0].payload as Record<string, unknown>;
+    expect(payload.evaluation_data).toMatchObject({
+      approver_id: APPROVER,
+      document_id: 11,
+      revision: 5,
+      sha256: 'analysis-hash',
+    });
+  });
+
   it('scopes every write to the caller tenant', async () => {
     const { client, calls } = createMockSupabase(responder());
 

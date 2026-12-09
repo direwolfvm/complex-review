@@ -521,8 +521,9 @@ function DocumentsTab() {
       <div>
         <h2 className="text-2xl font-bold text-ink mb-4">Documents</h2>
         <p className="text-base-dark">
-          Documents are created for Steps 3 and 4. They store markdown content that users
-          edit in the built-in editor.
+          Documents are created for Steps 3 and 4. They are Word files that users edit together
+          in the browser through ONLYOFFICE. The <code>markdown_content</code> shown below is starting
+          content only: it becomes the first revision of the file and is then removed from the row.
         </p>
       </div>
 
@@ -607,8 +608,12 @@ function DocumentsTab() {
           code={`{
   "document_role": "draft | analysis",
   "created_by_user_id": "user-uuid",
-  "last_edited_by_user_id": "user-uuid",
-  "markdown_content": "# Document content in markdown"
+  "markdown_content": "# Starting content; converted to revision 1, then removed",
+  "onlyoffice": {
+    "head_seq": 2,
+    "head_sha256": "sha-256 of the current revision",
+    "submitted": { "seq": 2, "sha256": "sha-256", "at": "ISO timestamp", "by": "user-uuid" }
+  }
 }`}
         />
       </div>

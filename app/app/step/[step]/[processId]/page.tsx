@@ -124,7 +124,6 @@ export default async function StepPage({
     .eq('tenant_id', tenantId)
     .eq('parent_process_id', parseInt(processId));
 
-  const hedgedocBaseUrl = process.env.HEDGEDOC_BASE_URL || null;
   // Common props for all step components
   const commonProps = {
     processInstance,
@@ -135,7 +134,6 @@ export default async function StepPage({
     tenantId,
     task: existingTask,
     documents: documents || [],
-    hedgedocBaseUrl,
   };
 
   // Render appropriate step component

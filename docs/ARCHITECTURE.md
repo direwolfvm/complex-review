@@ -2,14 +2,14 @@
 
 ## System context
 
-Review Works is a server-rendered Next.js application backed by Supabase. Browser components use the authenticated Supabase client for workflow mutations. Server components use the user's cookie-backed Supabase session for page queries and tenant membership checks. Optional HedgeDoc integration stores the editable document externally while Review Works stores linkage metadata.
+Review Works is a server-rendered Next.js application backed by Supabase. Browser components use the authenticated Supabase client for workflow mutations. Server components use the user's cookie-backed Supabase session for page queries and tenant membership checks. Case documents are Word files that Review Works stores as immutable revisions in S3 and that people edit together through an ONLYOFFICE Document Server; the Document Server only ever holds a working copy.
 
 ```text
 Browser
   ├─ Next.js server components and route handlers
   ├─ Supabase Auth session
   ├─ Supabase PostgREST reads and mutations
-  └─ Optional embedded HedgeDoc
+  └─ Embedded ONLYOFFICE editor (frame served by the Document Server)
 
 Supabase
   ├─ Auth users and sessions
@@ -46,7 +46,10 @@ The application checks membership and filters data, but database Row Level Secur
 | `/case/new` | Authenticated member | Creates a project, process, task, and Step 1 payload |
 | `/case/[id]` | Authenticated member | Case summary, documents, and timeline |
 | `/step/[step]/[processId]` | Authenticated member | Loads the configured step, current task, and documents |
-| `/api/hedgedoc/create` | Application route | Creates a HedgeDoc note when configured |
+| `/api/documents/[documentId]/editor` | Authenticated member | Issues a signed ONLYOFFICE configuration; the server decides edit or view |
+| `/api/documents/[documentId]/download` | Authenticated member | Current revision as a `.docx`, checked against its recorded hash |
+| `/api/onlyoffice/files/[documentId]/[seq]` | Document Server (signed link) | The revision the Document Server loads into the editor |
+| `/api/onlyoffice/callback/[documentId]` | Document Server (signed link + its JWT) | Receives saves and session changes |
 
 The middleware protects `/dashboard`, `/case...`, and `/step...`. The route layouts also check authentication and membership. `/cases` is protected by its server layout even though the middleware prefix list does not explicitly include the plural path.
 
@@ -122,12 +125,18 @@ The Step 2 JSON Schema is read from decision element `form_data`. Responsible ro
 {
   "document_role": "draft",
   "created_by_user_id": "uuid",
-  "last_edited_by_user_id": "uuid",
-  "markdown_content": "# Document",
-  "hedgedoc_note_id": "optional-note-id",
-  "hedgedoc_url": "https://hedgedoc.example/optional-note-id"
+  "onlyoffice": {
+    "epoch": 2,
+    "last_seq": 3,
+    "head_seq": 2,
+    "head_sha256": "d9ee472c…",
+    "session": { "state": "idle", "key": "rw-14-2-d9ee472c", "users": [] },
+    "submitted": { "seq": 2, "sha256": "d9ee472c…", "at": "ISO-8601 timestamp", "by": "uuid" }
+  }
 }
 ```
+
+A new row briefly carries `markdown_content` instead: the step's starting template. It is converted into revision 1 of the `.docx` and then removed, so there is one copy of the content. Rows written before the move to ONLYOFFICE are converted the same way the first time they are opened. The head revision is also mirrored onto the standard's `revision_no` and `document_files` columns.
 
 ## State transitions
 
@@ -142,17 +151,32 @@ The Step 2 JSON Schema is read from decision element `form_data`. Responsible ro
 
 Decision payloads preserve each submission, including repeated Step 4 and Step 5 decisions during revision loops.
 
-## Document modes
+## Documents
 
-### Internal Markdown
+Review Works owns each document; ONLYOFFICE is the editor, not the store. The integration is ported from the demonstration in [direwolfvm/onlyoffice-cloudgov](https://github.com/direwolfvm/onlyoffice-cloudgov), which runs the Document Server this app uses.
 
-`MarkdownEditor` maintains local Markdown state, offers edit/preview modes, and writes content to `document.other.markdown_content`. Step completion changes `document.status` from `draft` to `submitted`.
+```text
+Browser ── editor frame ──► ONLYOFFICE Document Server (working copy, in memory)
+   │                              │  fetches the revision (signed link)
+   │ signed config                │  posts saves (signed link + its JWT)
+   ▼                              ▼
+Review Works ───────────────► S3  documents/<id>/revs/<seq>.docx   revision, create-only
+   └─ document row (Supabase)     documents/<id>/revs/<seq>.json   its metadata and SHA-256
+      head pointer, session key,  documents/<id>/audit/*.json      one record per event
+      submitted revision
+```
 
-### HedgeDoc
+**Who may edit is decided by the server.** `/api/documents/[id]/editor` issues a signed configuration: edit when the case is on the step that owns the document and the caller may act on that step, view for every other member of the tenant. The browser cannot change a signed configuration.
 
-Setting `HEDGEDOC_BASE_URL` enables the embedded mode. The server route posts Markdown to HedgeDoc `/new`, optionally with a bearer token, validates the returned note URL, and stores the note ID and URL in document metadata. If pre-creation fails in anonymous mode, the UI falls back to an embedded `/new` editor.
+**Sessions.** Everyone who opens a document during a session receives the same ONLYOFFICE key and shares one live copy. The key changes only when a session ends.
 
-The configured HedgeDoc origin must be allowed by both applications' frame policies. The current Next.js Content Security Policy contains explicit allowed origins rather than deriving them dynamically from `HEDGEDOC_BASE_URL`. The Step 5 approval preview reads `document.other.markdown_content`; it does not fetch the live HedgeDoc note.
+**Saves.** The Document Server posts each save to the callback route. A save is acknowledged only after the revision, its metadata and the head pointer are stored; otherwise the Document Server keeps the file and it is recovered the next time the document is opened. Duplicates create nothing, an older save never moves the head backwards, and nothing delivered is discarded.
+
+**Submission.** Submitting a document step first asks the Document Server to save what is in the open editors, waits for that save to be stored, records the revision number and hash as submitted, and ends the session so later typing cannot land in it. If the save is still in flight the submission stops with nothing changed. The step's decision payload, and the later approval payload, record that revision and hash.
+
+**Trust.** Links handed to the Document Server are signed with a secret only Review Works holds (`ONLYOFFICE_LINK_SECRET`) and are bound to one document, and for file links one revision. Callback bodies are trusted only through the Document Server's JWT. Saved files are fetched only from the Document Server's own host.
+
+**One instance.** Mutations of a document are serialised by a lock in the app process, so the app runs as a single instance.
 
 ## Source layout
 
@@ -160,7 +184,8 @@ The configured HedgeDoc origin must be allowed by both applications' frame polic
 app/app/                 Next.js pages, layouts, and route handlers
 app/components/layout/   Public and authenticated navigation
 app/components/steps/    Step 2 through Step 5 clients
-app/components/editor/   Internal Markdown editor
+app/components/editor/   ONLYOFFICE editor frame
+app/lib/onlyoffice/      Document service: sessions, revisions, callbacks, storage
 app/lib/supabase/        Browser, server, and middleware clients
 app/lib/tenant/          Tenant slug and membership resolution
 app/lib/workflow/        Reusable workflow engine functions
