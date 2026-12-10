@@ -37,7 +37,7 @@ See [User guide](docs/USER_GUIDE.md) for the complete product behavior.
 - **UI:** Tailwind CSS
 - **Auth and data:** Supabase Auth, PostgREST, and PostgreSQL
 - **Forms:** RJSF with AJV 8 validation
-- **Documents:** `.docx` revisions in S3, edited through a shared ONLYOFFICE Document Server ([direwolfvm/onlyoffice-cloudgov](https://github.com/direwolfvm/onlyoffice-cloudgov)); Review Works stays the system of record
+- **Documents:** `.docx` revisions in S3, edited through a shared ONLYOFFICE Document Server (the shared ONLYOFFICE deployment); Review Works stays the system of record
 - **Deployment:** cloud.gov (Cloud Foundry) with the Node.js buildpack, through a guarded deploy script
 - **Isolation:** one configured tenant slug per deployed app instance; tenant membership gates server-rendered application pages and `tenant_id` scopes runtime records
 
@@ -183,7 +183,7 @@ See [Operations and deployment](docs/OPERATIONS.md) for configuration, data prep
 - Workflow configuration assumes process model ID `1`, decision element IDs `1`–`5`, and role IDs Applicant `1`, Analyst `2`, Approver `3`.
 - New email/password users, and Login.gov users without a verified .gov or .mil email, still need an active tenant membership and appropriate role assignment before they can use protected application pages or receive work.
 - Analyst and approver assignment selects the first eligible tenant-scoped assignment when the project does not already store an assignee.
-- Document editing depends on a single shared ONLYOFFICE Document Server (Community edition, one instance). When it restarts, open editors close for about two minutes, and a hard crash can lose up to about a minute of typing; Review Works detects this, reopens from the last stored revision and tells the user. See the [known limitations](https://github.com/direwolfvm/onlyoffice-cloudgov/blob/main/docs/known-limitations.md) of that deployment.
+- Document editing depends on a single shared ONLYOFFICE Document Server (Community edition, one instance). When it restarts, open editors close for about two minutes, and a hard crash can lose up to about a minute of typing; Review Works detects this, reopens from the last stored revision and tells the user. See the known limitations of that deployment.
 - Review Works must run as one instance: document saves are serialised by a lock held in the app process.
 - The dashboard's role-badge lookup is user-scoped but not tenant-filtered; task and case queries remain tenant-scoped. Use RLS and avoid reusing conflicting numeric role IDs across tenants.
 - The in-app Developer Resources page predates tenant support and its examples omit `tenant_id`. The Markdown API guide is the canonical integration reference.

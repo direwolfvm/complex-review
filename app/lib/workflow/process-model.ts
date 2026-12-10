@@ -6,7 +6,7 @@ import { SupabaseClient } from '@supabase/supabase-js';
  * The shared Supabase project assigns process_model.id from a single sequence across
  * every tenant, so an id is only meaningful alongside the tenant that owns it. Our own
  * catalog happens to sit at id 1 today, but nothing guarantees that, and hardcoding it
- * risks pointing at another tenant's workflow. See direwolfvm/helppermitme2#7.
+ * risks pointing at another tenant's workflow.
  */
 export const PROCESS_MODEL_TITLE = 'Complex Environmental Review';
 

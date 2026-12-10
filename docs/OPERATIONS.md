@@ -102,7 +102,7 @@ After the first deployment, confirm `NEXT_PUBLIC_APP_BASE_URL` matches the route
 
 ## ONLYOFFICE documents
 
-Case documents are Word files edited in the browser through an ONLYOFFICE Document Server. Review Works does not run that server; it uses the one deployed from [direwolfvm/onlyoffice-cloudgov](https://github.com/direwolfvm/onlyoffice-cloudgov) (`onlyoffice-demo` in the same cloud.gov space). Read that repository's [known limitations](https://github.com/direwolfvm/onlyoffice-cloudgov/blob/main/docs/known-limitations.md) before relying on it: it is a single-instance demonstration deployment.
+Case documents are Word files edited in the browser through an ONLYOFFICE Document Server. Review Works does not run that server; it uses the one deployed from the shared ONLYOFFICE deployment (`onlyoffice-demo` in the same cloud.gov space). Read that deployment's known limitations before relying on it: it is a single-instance demonstration deployment.
 
 ### What has to be true
 

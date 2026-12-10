@@ -153,7 +153,7 @@ Decision payloads preserve each submission, including repeated Step 4 and Step 5
 
 ## Documents
 
-Review Works owns each document; ONLYOFFICE is the editor, not the store. The integration is ported from the demonstration in [direwolfvm/onlyoffice-cloudgov](https://github.com/direwolfvm/onlyoffice-cloudgov), which runs the Document Server this app uses.
+Review Works owns each document; ONLYOFFICE is the editor, not the store. The integration is ported from the demonstration in the shared ONLYOFFICE deployment, which runs the Document Server this app uses.
 
 ```text
 Browser ── editor frame ──► ONLYOFFICE Document Server (working copy, in memory)

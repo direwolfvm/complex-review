@@ -1,7 +1,7 @@
 /**
  * Collaborative documents: editing sessions, immutable revisions and save callbacks.
  *
- * Ported from the cloud.gov demonstration in direwolfvm/onlyoffice-cloudgov
+ * Ported from the cloud.gov demonstration in the shared ONLYOFFICE deployment
  * (demo/backend/docs.js). The rules it established there are kept:
  *
  *  - Review Works owns the document. ONLYOFFICE holds a working copy in memory and

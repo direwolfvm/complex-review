@@ -2,7 +2,7 @@
  * Talking to ONLYOFFICE Docs: signing editor configurations, verifying save callbacks,
  * the Command Service, and safe download of files the Document Server hands back.
  *
- * Ported from the cloud.gov demonstration in direwolfvm/onlyoffice-cloudgov
+ * Ported from the cloud.gov demonstration in the shared ONLYOFFICE deployment
  * (demo/backend/onlyoffice.js), which was exercised against the deployed server.
  */
 import jwt from 'jsonwebtoken';
