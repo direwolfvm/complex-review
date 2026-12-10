@@ -3,8 +3,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ROOT = '/Users/jke/Github-local/complex-review';
-const COPILOTKIT_ENV = '/Users/jke/Github-local/copilotkit-forms/app/.env';
+const ROOT = path.resolve(import.meta.dirname, '..');
+const COPILOTKIT_ENV =
+  process.env.COPILOTKIT_ENV_FILE || path.resolve(ROOT, '../copilotkit-forms/app/.env');
 const LOCAL_ENV = path.join(ROOT, '.env');
 const TENANT_SLUG = process.env.TENANT_SLUG || 'reviewworks';
 

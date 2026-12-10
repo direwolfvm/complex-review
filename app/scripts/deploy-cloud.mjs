@@ -35,7 +35,7 @@ const variables = {
 
 // Documents are edited in ONLYOFFICE and stored as .docx revisions in S3.
 //   documentsBucket        brokered s3, created here if missing; holds the authoritative revisions
-//   documentServerService  user-provided service owned by the ONLYOFFICE deployment (direwolfvm/onlyoffice-cloudgov);
+//   documentServerService  user-provided service owned by the shared ONLYOFFICE deployment;
 //                          the app reads the Document Server's jwt_secret from it, so the two cannot drift apart
 // ONLYOFFICE_LINK_SECRET signs the file and callback links this app hands the Document Server. It is this
 // app's own and must stay the same between deploys: changing it invalidates the links of open editing sessions.
