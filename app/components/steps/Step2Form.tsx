@@ -6,7 +6,7 @@ import { Form } from '@/vendor/rjsf-uswds';
 import '@/vendor/rjsf-uswds/styles.css';
 import validator from '@rjsf/validator-ajv8';
 import StatusChip from '@/components/ui/StatusChip';
-import type { RJSFSchema } from '@rjsf/utils';
+import type { RJSFSchema, RJSFValidationError } from '@rjsf/utils';
 
 // The schema's own property map, so filterSchema can hand its result straight back
 // to RJSFSchema without widening to Record<string, unknown>.
@@ -35,6 +35,15 @@ const HIDDEN_SYSTEM_FIELDS = [
   'data_source_system',
   'data_record_version',
 ];
+
+/** The date fields keep a half-typed date so it can be reported; say what is missing in plain words. */
+function transformErrors(errors: RJSFValidationError[]): RJSFValidationError[] {
+  return errors.map((error) =>
+    error.name === 'format' && error.params?.format === 'date'
+      ? { ...error, message: 'Enter a full, valid date: month, day and four-digit year.' }
+      : error,
+  );
+}
 
 // Make a property type nullable (allows null/empty values)
 function makeNullable(prop: SchemaProperty): SchemaProperty {
@@ -256,6 +265,7 @@ export default function Step2Form({
             uiSchema={uiSchema}
             formData={initialFormData}
             validator={validator}
+            transformErrors={transformErrors}
             showErrorList={false}
             onSubmit={handleSubmit}
             disabled={loading || !isCurrentStep}

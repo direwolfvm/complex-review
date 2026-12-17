@@ -51,6 +51,8 @@
   @include meta.load-css("usa-legend/src/styles");
   @include meta.load-css("usa-checkbox/src/styles");
   @include meta.load-css("usa-radio/src/styles");
+  @include meta.load-css("usa-memorable-date/src/styles");
+  @include meta.load-css("usa-character-count/src/styles");
   @include meta.load-css("usa-input-prefix-suffix/src/styles");
   /* usa-input-mask is left out: no form here uses a masked input, and the
      package pulls in the Roboto Mono font files. */
